@@ -162,12 +162,10 @@
       "assets:install %PUBLIC_DIR%": "symfony-cmd"
     },
     "post-install-cmd": [
-     "@auto-scripts",
-     "@php bin/fix-php-mistral-nullable.php"
+      "@auto-scripts"
     ],
     "post-update-cmd": [
-     "@auto-scripts",
-     "@php bin/fix-php-mistral-nullable.php"
+      "@auto-scripts"
     ],
     "phpstan": "vendor/bin/phpstan analyse -c phpstan.neon",
     "db-drop": "php bin/console doctrine:database:drop --force --if-exists",
