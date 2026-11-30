@@ -19,7 +19,7 @@ jobs:
       # region mysql_start
       - name: MySQL start
         run: |
-          sudo /etc/init.d/mysql start
+          sudo systemctl start mysql.service
           sudo mysql --user=root --password=root -e "CREATE USER 'jitsiadmintest'@'localhost' IDENTIFIED  BY 'password';"
           sudo mysql --user=root --password=root -e "GRANT ALL PRIVILEGES ON jitsiadmintest.* TO 'jitsiadmintest'@'localhost';"
           sudo mysql --user=root --password=root -e "FLUSH PRIVILEGES;"
