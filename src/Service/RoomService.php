@@ -259,8 +259,7 @@ class RoomService
         }
 
         if ($userName === 'Meetling' && $server->isLiveKitServer()) {
-            unset($payload['context']['user']['name']);
-            $payload['context']['user']['privacyPolicy'] = $this->parameterBag->get('dataPrivacy');
+            $payload['context']['user']['name'] = '';
         }
 
         if ($server->getJigasiNumberUrl()) {
