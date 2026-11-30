@@ -39,4 +39,14 @@ class TagEnableCommandTest extends KernelTestCase
 
         self::assertSame(Command::FAILURE, $tester->getStatusCode());
     }
+
+    public function testNoTagIdFails(): void
+    {
+        self::bootKernel();
+        $command = self::getContainer()->get(TagEnableCommand::class);
+        $tester = new CommandTester($command);
+        $tester->execute([]);
+
+        self::assertSame(Command::FAILURE, $tester->getStatusCode());
+    }
 }

@@ -30,11 +30,12 @@ class TagPriorityCommand extends Command
         $io    = new SymfonyStyle($input, $output);
         $tagId = $input->getArgument('tagId');
         $prio  = $input->getArgument('prio');
-        if ($tagId) {
-            $io->note(sprintf('You passed the ID: %s', $tagId));
+        if (!$tagId) {
+            $io->error('You have to pass the ID of the tag');
+            return Command::FAILURE;
         }
 
-        $tag = $tagId ? $this->em->getRepository(Tag::class)->find($tagId) : null;
+        $tag = $this->em->getRepository(Tag::class)->find($tagId);
         if (!$tag) {
             $io->error('Tag does not exist');
             return Command::FAILURE;
