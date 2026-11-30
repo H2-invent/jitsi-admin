@@ -18,9 +18,11 @@
                     {{ form_widget(form.timeZone) }}
                 </div>
                 {% endif %}
-                <div class="col-12 mb-3">
-
-                </div>
+                {% if form.profilePicture is defined %}
+                    <div class="col-12 mb-3">
+                        {{ form_widget(form.profilePicture) }}
+                    </div>
+                {% endif %}
             </div>
             <hr>
             <div class="row">
