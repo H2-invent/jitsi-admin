@@ -21,7 +21,7 @@ jobs:
 
       - name: Compute tag
         id: version
-        uses: h2-invent/action-compute-tag@v2.2.0
+        uses: h2-invent/action-compute-tag@v2.4.0
         with:
           event-name: ${{ github.event_name }}
           base-ref: ${{ github.event_name == 'workflow_dispatch' && github.event.inputs.branch || github.event.pull_request.base.ref }}
