@@ -70,6 +70,8 @@ option:
 lable.serverUrl: URL Конференц Сервера
 label.appId: ID приложения
 label.appSecret: App secret
+label.showPassword: Passwort anzeigen
+label.hidePassword: Passwort verbergen
 label.scheduleMeeting: Создайте опрос о встрече
 help:
   serverUrl: 'Введите без "https: //" (например, meet.jit.si)'
@@ -77,6 +79,7 @@ help:
   teilnehmerEmailhinzufuegenModerator: Одновременно можно добавить несколько адресов электронной почты. Каждый адрес нужно писать с новой строки.
   serverName: Пожалуйста, введите имя сервера. Это будет показано участникам
   secondEmail: Все электронные письма должны быть отправлены на эти адреса электронной почты в дополнение к моему стандартному адресу электронной почты (через запятую).
+  hotstandbyEnabled: Die Einwahl in eine Konferenz ist mit mehreren Geräten gleichzeitig möglich. Fällt das aktive Gerät aus, wird automatisch auf ein Ersatzgerät umgeschaltet.
   corsHeader: Если установлен заголовок CORS или frame-ancestor, который не указывает на этот URL-адрес, то невозможно использовать Jitsi-iFrame API. Это приводит к потере некоторых функций.
   jigasiApiUrl: Введите здесь jitsi API, который можно использовать для получения PIN-кода конференции. Обычно это заканчивается «ConferenceMapper».
   jigasiNumberUrl: 'Введите здесь номер для дозвона в формате JSON. Для этого они должны быть введены как они введены в Jigasi в "numbers.json" (например.: {"message":"Dial-in numbers","numbers":{"DE":["04122/012345"]},"numbersEnabled":true}).'
@@ -147,6 +150,7 @@ label:
   lobby: Активировать комнату
   isE2EEEnabled: Ende-zu-Ende-Verschlüsselung (E2EE) aktivieren
   secondEmail: CC-E-Mail
+  hotstandbyEnabled: Hot Standby für alle Konferenzen aktivieren
   profilImage: Изображение профиля (отображается на собрании Jitsi-Meet Meeting)
   corsHeader: CORS-Header oder frame-ancestor Header
   tag: Категория
