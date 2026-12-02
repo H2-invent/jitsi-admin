@@ -22,6 +22,7 @@ services:
       - redis:ddev-${DDEV_SITENAME}-redis
     volumes:
       - ../nodejs:/usr/src/app
+      - /usr/src/app/node_modules # keep the node_modules from the Docker build
       - websocket_data:/data
       - websocket_config:/config
 

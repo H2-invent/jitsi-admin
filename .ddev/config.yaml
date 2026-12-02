@@ -18,7 +18,6 @@ hooks:
   post-start:
   - exec: cp tests/Provisioner/backend_private.pem backend_private.pem
   - exec: cp tests/Provisioner/backend_public.pem backend_public.pem
-  - exec: npm ci --prefix nodejs --no-audit --no-fund
 host_db_port: "59999"
 timezone: Europe/Berlin
 
