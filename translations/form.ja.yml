@@ -70,6 +70,8 @@ option:
 lable.serverUrl: サーバURL
 label.appId: AppID
 label.appSecret: Appシークレット
+label.showPassword: Passwort anzeigen
+label.hidePassword: Passwort verbergen
 label.scheduleMeeting: ミーティングのスケジュールを設定する
 help:
   serverUrl: '「https://」を指定しないで入力(例：meet.jit.si)'
@@ -77,6 +79,7 @@ help:
   teilnehmerEmailhinzufuegenModerator: 複数のメールアドレスを一度に追加できます。それぞれのメール アドレスを1行に分けて入力してください。
   serverName: ここにサーバー名を入力してください。これは参加者に表示されます。
   secondEmail: デフォルトの電子メール アドレス宛てのすべての電子メールは、この追加の電子メール アドレス (カンマ区切り) に送信される必要があります。
+  hotstandbyEnabled: Die Einwahl in eine Konferenz ist mit mehreren Geräten gleichzeitig möglich. Fällt das aktive Gerät aus, wird automatisch auf ein Ersatzgerät umgeschaltet.
   corsHeader: CORS または親フレームヘッダーが設定されており、この URL を指していない場合、JITSI iFrame API を使用することはできません。これにより、一部の機能が失われます。
   jigasiApiUrl: ここに Jigasi API を入力します。これは会議ピンを取得するために使用できます。通常、これは「ConferenceMapper」で終わります。
   jigasiNumberUrl: 'ダイヤルイン番号をJSON形式で入力します。Jigasiの "numbers.json "に入力されているように入力してください。 (例: {"message":"Einwahlnummern","numbers":{"DE":["04122/012345"]},"numbersEnabled":true}).'
@@ -147,6 +150,7 @@ label:
   lobby: ロビーを有効化
   isE2EEEnabled: Ende-zu-Ende-Verschlüsselung (E2EE) aktivieren
   secondEmail: メールのCC
+  hotstandbyEnabled: Hot Standby für alle Konferenzen aktivieren
   profilImage: プロフィール写真(会議で表示する)
   corsHeader: CORSもしくは親フレームヘッダー
   tag: カテゴリ
