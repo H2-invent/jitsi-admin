@@ -70,6 +70,8 @@ option:
 lable.serverUrl: 컨퍼런스 서버 URL
 label.appId: App-ID
 label.appSecret: App-Secret
+label.showPassword: Passwort anzeigen
+label.hidePassword: Passwort verbergen
 label.scheduleMeeting: Termin vorschlagen
 help:
   serverUrl: Ohne „https://“ angeben (z.B. meet.jit.si)
@@ -77,6 +79,7 @@ help:
   teilnehmerEmailhinzufuegenModerator: Es können mehrere E-Mail-Adressen auf einmal hinzugefügt werden. Bitte jede E-Mail-Adresse in eine eigene Zeile schreiben.
   serverName: Bitte geben Sie hier den Servernamen an. Dieser wird den Teilnehmenden angezeigt.
   secondEmail: Alle E-Mails sollen neben meiner Standard-E-Mailadresse an diese Email-Adressen versandt werden (Kommagetrennt).
+  hotstandbyEnabled: Die Einwahl in eine Konferenz ist mit mehreren Geräten gleichzeitig möglich. Fällt das aktive Gerät aus, wird automatisch auf ein Ersatzgerät umgeschaltet.
   corsHeader: Ist ein CORS oder frame-ancestor Header gesetzt, der nicht auf diese URL verweist, dann ist es nicht möglich die Jitsi-iFrame API zu nutzen. Dies führt zum verlust einiger Funktionen.
   jigasiApiUrl: Tragen Sie hier die Jigasi API ein, über welchen die Konferenz-Pin abgerufen werden kann. Diese endet meist mit "ConferenceMapper".
   jigasiNumberUrl: '전화 접속 번호를 JSON 형식으로 입력하세요. Jigasi의 numbers.json 파일 형식과 동일해야 합니다 (예: {"message":"Einwahlnummern","numbers":{"DE":["04122/012345"]},"numbersEnabled":true}).'
@@ -147,6 +150,7 @@ label:
   lobby: Lobby aktivieren
   isE2EEEnabled: Ende-zu-Ende-Verschlüsselung (E2EE) aktivieren
   secondEmail: CC-E-Mail
+  hotstandbyEnabled: Hot Standby für alle Konferenzen aktivieren
   profilImage: Profilbild (Wird im Jitsi-Meet Meeting angezeigt)
   corsHeader: CORS-Header oder frame-ancestor Header
   tag: Kategorie
