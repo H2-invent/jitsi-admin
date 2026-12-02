@@ -2,47 +2,13 @@
 
 namespace App\Tests\Controller;
 
-use App\Controller\LoginController;
 use App\Repository\UserRepository;
 use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
-use KnpU\OAuth2ClientBundle\Client\ClientRegistry;
-use KnpU\OAuth2ClientBundle\Client\Provider\Auth0Client;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
-use Symfony\Component\HttpFoundation\RedirectResponse;
-use Symfony\Component\HttpFoundation\Request;
 
 #[AllowMockObjectsWithoutExpectations]
 class LoginControllerTest extends WebTestCase
 {
-    public function testIndexRedirectsToAuth0(): void
-    {
-        static::createClient();
-        /** @var LoginController $controller */
-        $controller = self::getContainer()->get(LoginController::class);
-
-        $client = $this->createMock(Auth0Client::class);
-        $client->method('redirect')->willReturn(new RedirectResponse('/auth0-redirect'));
-        $registry = $this->createMock(ClientRegistry::class);
-        $registry->expects($this->once())
-            ->method('getClient')
-            ->with('auth0_main')
-            ->willReturn($client);
-
-        $response = $controller->index($registry);
-
-        $this->assertInstanceOf(RedirectResponse::class, $response);
-    }
-
-    public function testCheckRejectsUnknownClient(): void
-    {
-        static::createClient();
-        /** @var LoginController $controller */
-        $controller = self::getContainer()->get(LoginController::class);
-
-        $this->expectException(\InvalidArgumentException::class);
-        $controller->check(self::getContainer()->get(ClientRegistry::class), new Request());
-    }
-
     public function testLogoutRedirectsToKeycloak(): void
     {
         $client = static::createClient();

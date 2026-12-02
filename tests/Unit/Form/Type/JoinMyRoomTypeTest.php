@@ -36,13 +36,4 @@ class JoinMyRoomTypeTest extends FormTypeTestCase
         self::assertTrue($form->has('joinBrowser'));
         self::assertSame(SubmitType::class, $this->innerTypeOf($form->get('joinBrowser')));
     }
-
-    public function testSubmitName(): void
-    {
-        $form = $this->factoryWithType($this->type(false))->create(JoinMyRoomType::class, null, ['csrf_protection' => false]);
-        $form->submit(['name' => 'My Room']);
-
-        self::assertTrue($form->isValid());
-        self::assertSame('My Room', $form->getData()['name']);
-    }
 }

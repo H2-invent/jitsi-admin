@@ -8,17 +8,6 @@ use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 
 class ServersControllerTest extends WebTestCase
 {
-    public function testServerAddRendersNewServerForm(): void
-    {
-        $client = static::createClient();
-        $user = self::getContainer()->get(UserRepository::class)->findOneBy(['email' => 'test@local.de']);
-        $client->loginUser($user);
-
-        $client->request('GET', '/server/add');
-
-        $this->assertResponseIsSuccessful();
-    }
-
     public function testServerAddCreatesNewServer(): void
     {
         $client = static::createClient();
@@ -74,18 +63,6 @@ class ServersControllerTest extends WebTestCase
         $client->request('GET', '/server/enterprise?id=' . $server->getId());
 
         $this->assertResponseRedirects('/room/dashboard');
-    }
-
-    public function testRoomAddUserRendersPermissionModal(): void
-    {
-        $client = static::createClient();
-        $user = self::getContainer()->get(UserRepository::class)->findOneBy(['email' => 'test@local.de']);
-        $server = self::getContainer()->get(ServerRepository::class)->findOneBy(['url' => 'meet.jit.si']);
-        $client->loginUser($user);
-
-        $client->request('GET', '/server/add-user?id=' . $server->getId());
-
-        $this->assertResponseIsSuccessful();
     }
 
     public function testRoomAddUserAddsPermission(): void

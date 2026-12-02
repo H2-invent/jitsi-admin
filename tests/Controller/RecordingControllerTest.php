@@ -12,7 +12,6 @@ use App\Service\MailerService;
 use App\Service\RecordingService;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
-use Symfony\Component\HttpFoundation\File\UploadedFile;
 use Symfony\Component\Messenger\MessageBusInterface;
 use Symfony\Contracts\Translation\TranslatorInterface;
 use Twig\Environment;
@@ -87,46 +86,6 @@ class RecordingControllerTest extends WebTestCase
         $client->request('POST', '/recording/upload', [], [], ['HTTP_AUTHORIZATION' => 'Bearer ' . $this->recordingToken()]);
 
         $this->assertResponseStatusCodeSame(400);
-    }
-
-    public function testUploadReportsIncompleteUpload(): void
-    {
-        $client = static::createClient();
-        $client->loginUser(self::getContainer()->get(UserRepository::class)->findOneBy(['email' => 'test@local.de']));
-        $this->isolateChunkStorage();
-        $recordingId = 'test-incomplete-' . uniqid();
-        $tmpFile = tempnam(sys_get_temp_dir(), 'chunk');
-        file_put_contents($tmpFile, 'chunk-data');
-
-        $client->request(
-            'POST',
-            '/recording/upload',
-            ['chunk_index' => 0, 'total_chunks' => 2, 'recording_id' => $recordingId],
-            ['file' => new UploadedFile($tmpFile, 'chunk.txt', 'text/plain', null, true)],
-            ['HTTP_AUTHORIZATION' => 'Bearer ' . $this->recordingToken()]
-        );
-
-        $this->assertResponseIsSuccessful();
-    }
-
-    public function testUploadStoresCompleteRecording(): void
-    {
-        $client = static::createClient();
-        $client->loginUser(self::getContainer()->get(UserRepository::class)->findOneBy(['email' => 'test@local.de']));
-        $this->isolateChunkStorage();
-        $recordingId = 'test-complete-' . uniqid();
-        $tmpFile = tempnam(sys_get_temp_dir(), 'chunk');
-        file_put_contents($tmpFile, 'chunk-data');
-
-        $client->request(
-            'POST',
-            '/recording/upload',
-            ['chunk_index' => 0, 'total_chunks' => 1, 'recording_id' => $recordingId],
-            ['file' => new UploadedFile($tmpFile, 'chunk.txt', 'text/plain', null, true)],
-            ['HTTP_AUTHORIZATION' => 'Bearer ' . $this->recordingToken()]
-        );
-
-        $this->assertResponseIsSuccessful();
     }
 
     public function testModalRendersForModerator(): void

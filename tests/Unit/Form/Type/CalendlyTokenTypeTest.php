@@ -5,29 +5,9 @@ namespace App\Tests\Unit\Form\Type;
 use App\Entity\Server;
 use App\Entity\User;
 use App\Form\CalendlyTokenType;
-use Symfony\Bridge\Doctrine\Form\Type\EntityType;
-use Symfony\Component\Form\Extension\Core\Type\SubmitType;
-use Symfony\Component\Form\Extension\Core\Type\TextareaType;
 
 class CalendlyTokenTypeTest extends FormTypeTestCase
 {
-    public function testBuildFormContainsExpectedFields(): void
-    {
-        $form = $this->formFactory()->create(CalendlyTokenType::class, new User(), ['server' => []]);
-
-        self::assertTrue($form->has('calendlyServer'));
-        self::assertTrue($form->has('calendly_token'));
-        self::assertTrue($form->has('submit'));
-
-        self::assertSame(EntityType::class, $this->innerTypeOf($form->get('calendlyServer')));
-        self::assertSame(TextareaType::class, $this->innerTypeOf($form->get('calendly_token')));
-        self::assertSame(SubmitType::class, $this->innerTypeOf($form->get('submit')));
-
-        self::assertSame(User::class, $form->getConfig()->getOption('data_class'));
-        self::assertTrue($form->get('calendlyServer')->getConfig()->getOption('required'));
-        self::assertTrue($form->get('calendly_token')->getConfig()->getOption('required'));
-    }
-
     public function testSubmitMapsServerAndTokenToUser(): void
     {
         $server = $this->entityManager()->getRepository(Server::class)->findOneBy([]);

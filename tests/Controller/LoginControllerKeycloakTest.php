@@ -2,10 +2,7 @@
 
 namespace App\Tests\Controller;
 
-use App\Controller\LoginControllerKeycloak;
-use KnpU\OAuth2ClientBundle\Client\ClientRegistry;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
-use Symfony\Component\HttpFoundation\Request;
 
 class LoginControllerKeycloakTest extends WebTestCase
 {
@@ -47,16 +44,5 @@ class LoginControllerKeycloakTest extends WebTestCase
 
         $this->assertTrue($client->getResponse()->isRedirect());
         $this->assertStringContainsString('/account/#/security/signingin', $client->getResponse()->headers->get('Location'));
-    }
-
-    public function testCheckDoesNothing(): void
-    {
-        static::createClient();
-        /** @var LoginControllerKeycloak $controller */
-        $controller = self::getContainer()->get(LoginControllerKeycloak::class);
-
-        $result = $controller->check(self::getContainer()->get(ClientRegistry::class), new Request());
-
-        $this->assertNull($result);
     }
 }

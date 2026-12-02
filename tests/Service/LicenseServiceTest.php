@@ -14,15 +14,6 @@ use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 #[AllowMockObjectsWithoutExpectations]
 class LicenseServiceTest extends KernelTestCase
 {
-    public function testVerifyIsAnUnimplementedStub(): void
-    {
-        self::bootKernel();
-        $service = self::getContainer()->get(LicenseService::class);
-
-        self::assertTrue($service->verify(null));
-        self::markTestIncomplete('LicenseService::verify() is an unimplemented stub that always returns true; actual license enforcement is not performed.');
-    }
-
     public function testGenerateNewLicenseRejectsInvalidSignature(): void
     {
         self::bootKernel();

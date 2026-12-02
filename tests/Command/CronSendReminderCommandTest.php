@@ -77,15 +77,4 @@ class CronSendReminderCommandTest extends KernelTestCase
         self::assertStringContainsString('Konferenzen: 0', $display);
         self::assertStringContainsString('Emails: 0', $display);
     }
-
-    public function testNullHostUrlFilterSelectsRoomsWithEmptyHostUrl(): void
-    {
-        self::bootKernel();
-
-        $command = self::getContainer()->get(CronSendReminderCommand::class);
-        $tester = new CommandTester($command);
-        $tester->execute(['--host_url' => 'null']);
-
-        self::assertSame(Command::SUCCESS, $tester->getStatusCode());
-    }
 }

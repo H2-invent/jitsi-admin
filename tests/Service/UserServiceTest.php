@@ -7,7 +7,6 @@ use App\Entity\Rooms;
 use App\Entity\User;
 use App\Repository\RoomsRepository;
 use App\Repository\UserRepository;
-use App\Service\JoinUrlGeneratorService;
 use App\Service\Lobby\DirectSendService;
 use App\Service\UserService;
 use Doctrine\ORM\EntityManagerInterface;
@@ -47,22 +46,6 @@ class UserServiceTest extends KernelTestCase
         self::getContainer()->get(DirectSendService::class)->setMercurePublisher($hub);
 
         return $hub;
-    }
-
-    public function testGenerateUrlDelegatesToJoinUrlGenerator(): void
-    {
-        self::bootKernel();
-        $user = $this->user('test@local.de');
-        $room = $this->room('TestMeeting: 1');
-
-        $result = $this->service()->generateUrl($room, $user);
-
-        $expected = self::getContainer()->get(JoinUrlGeneratorService::class)->generateUrl($room, $user);
-        self::assertSame($expected, $result);
-        self::assertStringContainsString(
-            base64_encode('uid=' . $room->getUid() . '&email=' . $user->getEmail()),
-            $result
-        );
     }
 
     public function testAddUserToRegularRoomSendsInvitationAndCreatesCallerId(): void

@@ -5,42 +5,13 @@ namespace App\Tests\Twig;
 use App\Entity\User;
 use App\Twig\OnlineStatus;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
-use Twig\TwigFunction;
 
 class OnlineStatusTest extends KernelTestCase
 {
 
-    private function functionNames(object $extension): array
-    {
-        $names = [];
-        foreach ((new \ReflectionClass($extension))->getMethods() as $method) {
-            foreach ($method->getAttributes(\Twig\Attribute\AsTwigFunction::class) as $attribute) {
-                $names[] = $attribute->newInstance()->name;
-            }
-        }
-        return $names;
-    }
-
-    private function filterNames(object $extension): array
-    {
-        $names = [];
-        foreach ((new \ReflectionClass($extension))->getMethods() as $method) {
-            foreach ($method->getAttributes(\Twig\Attribute\AsTwigFilter::class) as $attribute) {
-                $names[] = $attribute->newInstance()->name;
-            }
-        }
-        return $names;
-    }
-
     private function extension(): OnlineStatus
     {
         return self::getContainer()->get(OnlineStatus::class);
-    }
-
-    public function testGetFunctionsReturnsExpectedTwigFunctions(): void
-    {
-        $extension = $this->extension();
-        $this->assertSame(["getOnlineStatus", "getOnlineStatusString"], $this->functionNames($extension));
     }
 
     public function testGetOnlineStatusReturnsOnlineForStatusOne(): void

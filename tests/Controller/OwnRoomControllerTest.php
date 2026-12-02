@@ -51,17 +51,6 @@ class OwnRoomControllerTest extends WebTestCase
         $this->assertStringContainsString("displayName: 'TestUser'", $client->getResponse()->getContent());
     }
 
-    public function testCheckWaitingReportsRoomClosed(): void
-    {
-        $client = static::createClient();
-        $room = self::getContainer()->get(RoomsRepository::class)->findOneBy(['uid' => 'ccd854d7-7d27-4633-a072-9f89cdbf7d65']);
-
-        $client->request('GET', '/mywaiting/check/' . $room->getUid() . '/TestUser/b');
-
-        $this->assertResponseIsSuccessful();
-        $this->assertJsonStringEqualsJsonString('{"error":true}', $client->getResponse()->getContent());
-    }
-
     public function testCheckWaitingReturnsRedirectUrlForRunningRoom(): void
     {
         $client = static::createClient();

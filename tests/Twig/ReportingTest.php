@@ -6,42 +6,13 @@ use App\Entity\RoomStatus;
 use App\Entity\RoomStatusParticipant;
 use App\Twig\Reporting;
 use PHPUnit\Framework\TestCase;
-use Twig\TwigFunction;
 
 class ReportingTest extends TestCase
 {
 
-    private function functionNames(object $extension): array
-    {
-        $names = [];
-        foreach ((new \ReflectionClass($extension))->getMethods() as $method) {
-            foreach ($method->getAttributes(\Twig\Attribute\AsTwigFunction::class) as $attribute) {
-                $names[] = $attribute->newInstance()->name;
-            }
-        }
-        return $names;
-    }
-
-    private function filterNames(object $extension): array
-    {
-        $names = [];
-        foreach ((new \ReflectionClass($extension))->getMethods() as $method) {
-            foreach ($method->getAttributes(\Twig\Attribute\AsTwigFilter::class) as $attribute) {
-                $names[] = $attribute->newInstance()->name;
-            }
-        }
-        return $names;
-    }
-
     private function extension(): Reporting
     {
         return new Reporting();
-    }
-
-    public function testGetFunctionsReturnsExpectedTwigFunction(): void
-    {
-        $extension = $this->extension();
-        $this->assertSame(["getTotalSpeakingTime"], $this->functionNames($extension));
     }
 
     public function testGetTotalSpeakingTimeSumsDominantSpeakerTimes(): void

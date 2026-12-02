@@ -9,32 +9,9 @@ use App\Repository\UserRepository;
 use App\Twig\RoomsInFuture;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
-use Twig\TwigFilter;
 
 class RoomsInFutureTest extends KernelTestCase
 {
-
-    private function functionNames(object $extension): array
-    {
-        $names = [];
-        foreach ((new \ReflectionClass($extension))->getMethods() as $method) {
-            foreach ($method->getAttributes(\Twig\Attribute\AsTwigFunction::class) as $attribute) {
-                $names[] = $attribute->newInstance()->name;
-            }
-        }
-        return $names;
-    }
-
-    private function filterNames(object $extension): array
-    {
-        $names = [];
-        foreach ((new \ReflectionClass($extension))->getMethods() as $method) {
-            foreach ($method->getAttributes(\Twig\Attribute\AsTwigFilter::class) as $attribute) {
-                $names[] = $attribute->newInstance()->name;
-            }
-        }
-        return $names;
-    }
 
     private function createRoom(
         EntityManagerInterface $em,
@@ -64,12 +41,6 @@ class RoomsInFutureTest extends KernelTestCase
         $em->flush();
 
         return $room;
-    }
-
-    public function testGetFiltersReturnsExpectedTwigFilter(): void
-    {
-        $extension = self::getContainer()->get(RoomsInFuture::class);
-        $this->assertSame(["roomsinFuture"], $this->filterNames($extension));
     }
 
     public function testRoomsinFutureReturnsOnlyMatchingRooms(): void

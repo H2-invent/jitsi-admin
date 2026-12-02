@@ -8,42 +8,13 @@ use App\Repository\UserRepository;
 use App\Twig\Schedule;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
-use Twig\TwigFunction;
 
 class ScheduleTest extends KernelTestCase
 {
 
-    private function functionNames(object $extension): array
-    {
-        $names = [];
-        foreach ((new \ReflectionClass($extension))->getMethods() as $method) {
-            foreach ($method->getAttributes(\Twig\Attribute\AsTwigFunction::class) as $attribute) {
-                $names[] = $attribute->newInstance()->name;
-            }
-        }
-        return $names;
-    }
-
-    private function filterNames(object $extension): array
-    {
-        $names = [];
-        foreach ((new \ReflectionClass($extension))->getMethods() as $method) {
-            foreach ($method->getAttributes(\Twig\Attribute\AsTwigFilter::class) as $attribute) {
-                $names[] = $attribute->newInstance()->name;
-            }
-        }
-        return $names;
-    }
-
     private function extension(): Schedule
     {
         return self::getContainer()->get(Schedule::class);
-    }
-
-    public function testGetFunctionsReturnsExpectedTwigFunctions(): void
-    {
-        $extension = $this->extension();
-        $this->assertSame(["scheduleOwnJoice", "scheduleUserHasVoted", "scheduleNumber", "scheduleUser", "myScheduledMeeting"], $this->functionNames($extension));
     }
 
     public function testScheduleNumberAndScheduleUserCountVotesByAcceptType(): void

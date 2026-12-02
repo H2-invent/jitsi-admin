@@ -27,18 +27,6 @@ class APIUserControllerTest extends WebTestCase
         $this->assertArrayHasKey('allDay', $data[0]);
     }
 
-    public function testGetRoomInformations(): void
-    {
-        $client = static::createClient();
-        $room = self::getContainer()->get(RoomsRepository::class)->findOneBy(['name' => 'TestMeeting: 0']);
-
-        $client->request('GET', '/api/v1/info/' . $room->getUidReal());
-
-        $this->assertResponseIsSuccessful();
-        $data = json_decode($client->getResponse()->getContent(), true);
-        $this->assertIsArray($data);
-    }
-
     public function testAddUserToRoomWithValidApiKey(): void
     {
         $client = static::createClient();

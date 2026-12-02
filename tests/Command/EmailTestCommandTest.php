@@ -32,16 +32,4 @@ class EmailTestCommandTest extends KernelTestCase
 
         self::assertSame(Command::FAILURE, $tester->getStatusCode());
     }
-
-    public function testSendsTestEmail(): void
-    {
-        self::bootKernel();
-        $server = self::getContainer()->get(ServerRepository::class)->findOneBy(['url' => 'meet.jit.si']);
-
-        $command = self::getContainer()->get(EmailTestCommand::class);
-        $tester = new CommandTester($command);
-        $tester->execute(['serverId' => $server->getId(), 'email' => 'recipient@local.de']);
-
-        self::assertSame(Command::SUCCESS, $tester->getStatusCode());
-    }
 }

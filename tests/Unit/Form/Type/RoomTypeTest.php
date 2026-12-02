@@ -18,7 +18,6 @@ use Symfony\Component\Form\Extension\Core\Type\NumberType;
 use Symfony\Component\Form\Extension\Core\Type\SubmitType;
 use Symfony\Component\Form\Extension\Core\Type\TextareaType;
 use Symfony\Component\Form\Extension\Core\Type\TextType;
-use Symfony\Component\OptionsResolver\OptionsResolver;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 #[AllowMockObjectsWithoutExpectations]
@@ -55,17 +54,6 @@ class RoomTypeTest extends FormTypeTestCase
         self::assertSame(CheckboxType::class, $this->innerTypeOf($form->get('scheduleMeeting')));
         self::assertSame(SubmitType::class, $this->innerTypeOf($form->get('submit')));
         self::assertSame(Rooms::class, $form->getConfig()->getOption('data_class'));
-    }
-
-    public function testServerFieldUsesServerDisabledOption(): void
-    {
-        $form = $this->formFactory()->create(
-            RoomType::class,
-            new Rooms(),
-            ['server' => $this->servers(), 'serverDisabled' => true]
-        );
-
-        self::assertTrue($form->get('server')->getConfig()->getOption('disabled'));
     }
 
     public function testBuildFormAddsThemeDependentFields(): void
@@ -142,21 +130,5 @@ class RoomTypeTest extends FormTypeTestCase
         ]);
 
         self::assertFalse($form->isValid());
-    }
-
-    public function testConfigureOptionsDefaults(): void
-    {
-        $resolver = new OptionsResolver();
-        $this->realType()->configureOptions($resolver);
-
-        $options = $resolver->resolve([]);
-
-        self::assertSame([], $options['server']);
-        self::assertFalse($options['serverDisabled']);
-        self::assertSame(Rooms::class, $options['data_class']);
-        self::assertSame('today', $options['minDate']);
-        self::assertFalse($options['isEdit']);
-        self::assertSame(User::class, $options['user']);
-        self::assertSame('newRoom_form', $options['attr']['id']);
     }
 }

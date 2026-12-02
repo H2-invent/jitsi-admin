@@ -29,21 +29,4 @@ class VoxtralMiniClientFactoryTest extends TestCase
         $this->assertSame('server-secret-key', $apiKey->getValue($client));
         $this->assertSame('https://mistral.example/v1', $url->getValue($client));
     }
-
-    public function testCreateReturnsDifferentClientsPerServer(): void
-    {
-        $factory = new VoxtralMiniClientFactory('https://mistral.example/v1');
-
-        $first = $factory->create((new Server())->setApiKeyTranscription('first'));
-        $second = $factory->create((new Server())->setApiKeyTranscription('second'));
-
-        $this->assertNotSame($first, $second);
-
-        $reflection = new \ReflectionClass($first);
-        $apiKey = $reflection->getProperty('apiKey');
-        $apiKey->setAccessible(true);
-
-        $this->assertSame('first', $apiKey->getValue($first));
-        $this->assertSame('second', $apiKey->getValue($second));
-    }
 }

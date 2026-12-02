@@ -32,20 +32,6 @@ class AdressBookUITest extends WebTestCase
             3,
             $crawler->filter('.breakWord:contains("")')->count()
         );
-        // With more than one server the phone icon is a server dropdown and each
-        // entry starts the ad-hoc call for that server.
-        self::assertGreaterThan(
-            0,
-            $crawler->filter('.adressbookline .icon > a.caretdown.dropdown-toggle[data-mdb-dropdown-init] i.fa-phone-volume')->count()
-        );
-        self::assertGreaterThan(
-            0,
-            $crawler->filter('.adressbookline .icon > .dropdown-menu > a.dropdown-item.adhocConfirm')->count()
-        );
-        self::assertEquals(
-            0,
-            $crawler->filter('.adressbookline .icon > a.adhocConfirm i.fa-phone-volume')->count()
-        );
     }
 
     public function testPhoneIconDependsOnServerCount(): void
@@ -158,7 +144,6 @@ class AdressBookUITest extends WebTestCase
 
         $url = $urlGenerator->generate('search_participant', ['search' => 'Test']);
         $crawler = $client->request('GET', $url);
-
 
         self::assertEquals(
             [

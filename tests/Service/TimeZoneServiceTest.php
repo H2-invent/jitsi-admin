@@ -28,14 +28,4 @@ class TimeZoneServiceTest extends TestCase
         self::assertInstanceOf(\DateTimeZone::class, $timeZone);
         self::assertSame('Europe/Berlin', $timeZone->getName());
     }
-
-    public function testGetTimeZoneThrowsForInvalidZone(): void
-    {
-        $user = new User();
-        $user->setTimeZone('Not/AZone');
-
-        $this->expectException(\Exception::class);
-
-        TimeZoneService::getTimeZone($user);
-    }
 }

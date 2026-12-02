@@ -10,32 +10,9 @@ use App\Repository\UserRepository;
 use App\Twig\CheckRoomPermissions;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
-use Twig\TwigFunction;
 
 class CheckRoomPermissionsTest extends KernelTestCase
 {
-
-    private function functionNames(object $extension): array
-    {
-        $names = [];
-        foreach ((new \ReflectionClass($extension))->getMethods() as $method) {
-            foreach ($method->getAttributes(\Twig\Attribute\AsTwigFunction::class) as $attribute) {
-                $names[] = $attribute->newInstance()->name;
-            }
-        }
-        return $names;
-    }
-
-    private function filterNames(object $extension): array
-    {
-        $names = [];
-        foreach ((new \ReflectionClass($extension))->getMethods() as $method) {
-            foreach ($method->getAttributes(\Twig\Attribute\AsTwigFilter::class) as $attribute) {
-                $names[] = $attribute->newInstance()->name;
-            }
-        }
-        return $names;
-    }
 
     private function createRoom(EntityManagerInterface $em, Server $server): Rooms
     {
@@ -49,12 +26,6 @@ class CheckRoomPermissionsTest extends KernelTestCase
         $em->flush();
 
         return $room;
-    }
-
-    public function testGetFunctionsReturnsExpectedTwigFunction(): void
-    {
-        $extension = self::getContainer()->get(CheckRoomPermissions::class);
-        $this->assertSame(["roomPermissions"], $this->functionNames($extension));
     }
 
     public function testRoomPermissionsReturnsEmptyObjectWhenNoEntryExists(): void

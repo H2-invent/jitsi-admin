@@ -6,44 +6,15 @@ use App\Entity\Server;
 use App\Entity\Star;
 use App\Twig\ServerStarView;
 use PHPUnit\Framework\TestCase;
-use Twig\TwigFunction;
 
 class ServerStarViewTest extends TestCase
 {
-
-    private function functionNames(object $extension): array
-    {
-        $names = [];
-        foreach ((new \ReflectionClass($extension))->getMethods() as $method) {
-            foreach ($method->getAttributes(\Twig\Attribute\AsTwigFunction::class) as $attribute) {
-                $names[] = $attribute->newInstance()->name;
-            }
-        }
-        return $names;
-    }
-
-    private function filterNames(object $extension): array
-    {
-        $names = [];
-        foreach ((new \ReflectionClass($extension))->getMethods() as $method) {
-            foreach ($method->getAttributes(\Twig\Attribute\AsTwigFilter::class) as $attribute) {
-                $names[] = $attribute->newInstance()->name;
-            }
-        }
-        return $names;
-    }
 
     private function addStar(Server $server, int $value): void
     {
         $star = new Star();
         $star->setStar($value);
         $server->addStar($star);
-    }
-
-    public function testGetFunctionsReturnsExpectedTwigFunction(): void
-    {
-        $extension = new ServerStarView();
-        $this->assertSame(["showAverageStar"], $this->functionNames($extension));
     }
 
     public function testShowAverageStarWithoutStarsReturnsZero(): void

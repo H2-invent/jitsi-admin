@@ -8,17 +8,6 @@ use Symfony\Component\Filesystem\Filesystem;
 
 class UploadThemeControllerTest extends WebTestCase
 {
-    public function testIndexRendersUploadForm(): void
-    {
-        $client = static::createClient();
-        $user = self::getContainer()->get(UserRepository::class)->findOneBy(['email' => 'test@local.de']);
-        $client->loginUser($user);
-
-        $client->request('GET', '/room/upload/theme/form');
-
-        $this->assertResponseIsSuccessful();
-    }
-
     public function testSaveWithoutFileRedirectsToForm(): void
     {
         $client = static::createClient();

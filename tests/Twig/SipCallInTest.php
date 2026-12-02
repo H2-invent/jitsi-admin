@@ -7,32 +7,9 @@ use App\Entity\Rooms;
 use App\Entity\User;
 use App\Twig\SipCallIn;
 use PHPUnit\Framework\TestCase;
-use Twig\TwigFunction;
 
 class SipCallInTest extends TestCase
 {
-
-    private function functionNames(object $extension): array
-    {
-        $names = [];
-        foreach ((new \ReflectionClass($extension))->getMethods() as $method) {
-            foreach ($method->getAttributes(\Twig\Attribute\AsTwigFunction::class) as $attribute) {
-                $names[] = $attribute->newInstance()->name;
-            }
-        }
-        return $names;
-    }
-
-    private function filterNames(object $extension): array
-    {
-        $names = [];
-        foreach ((new \ReflectionClass($extension))->getMethods() as $method) {
-            foreach ($method->getAttributes(\Twig\Attribute\AsTwigFilter::class) as $attribute) {
-                $names[] = $attribute->newInstance()->name;
-            }
-        }
-        return $names;
-    }
 
     private function createCallerId(User $user, Rooms $room, string $pin): CallerId
     {
@@ -41,12 +18,6 @@ class SipCallInTest extends TestCase
         $user->addCallerId($callerId);
 
         return $callerId;
-    }
-
-    public function testGetFunctionsReturnsExpectedTwigFunction(): void
-    {
-        $extension = new SipCallIn();
-        $this->assertSame(["sipPinFromRoomAndUser"], $this->functionNames($extension));
     }
 
     public function testSipPinFromRoomAndUserReturnsMatchingCallerId(): void

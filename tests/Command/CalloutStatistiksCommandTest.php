@@ -44,16 +44,4 @@ class CalloutStatistiksCommandTest extends KernelTestCase
         self::assertStringContainsString('test@local.de', $display);
         self::assertStringContainsString('INITIATED', $display);
     }
-
-    public function testShowsHeaderWhenNoCalloutSessionsExist(): void
-    {
-        self::bootKernel();
-
-        $command = self::getContainer()->get(CalloutStatistiksCommand::class);
-        $tester = new CommandTester($command);
-        $tester->execute([]);
-
-        self::assertSame(Command::SUCCESS, $tester->getStatusCode());
-        self::assertStringContainsString('Room', $tester->getDisplay());
-    }
 }

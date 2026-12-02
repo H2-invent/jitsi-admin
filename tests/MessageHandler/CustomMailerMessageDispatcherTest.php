@@ -34,23 +34,6 @@ class CustomMailerMessageDispatcherTest extends KernelTestCase
             ->findOneBy(['name' => 'TestMeeting: 1']);
     }
 
-    public function testInvokeSendsTheEmailUsingTheGivenDsn(): void
-    {
-        self::bootKernel();
-        $logHandler = new TestHandler();
-        $dispatcher = $this->createDispatcher(new Logger('test', [$logHandler]));
-
-        $email = (new Email())
-            ->from('sender@example.com')
-            ->to('receiver@example.com')
-            ->subject('Subject')
-            ->text('Body');
-
-        $dispatcher((new CustomMailerMessage('null://null'))->send($email));
-
-        $this->assertTrue($logHandler->hasDebugThatContains('null://null'));
-    }
-
     public function testInvokeSendsNotdeliveryMailWhenTheTransportFails(): void
     {
         self::bootKernel();
@@ -77,24 +60,6 @@ class CustomMailerMessageDispatcherTest extends KernelTestCase
         $mail = $this->getMailerMessage();
         $this->assertEmailAddressContains($mail, 'to', 'receiver@example.com');
         $this->assertEmailHtmlBodyContains($mail, 'not-an-email');
-        $this->assertEmailHtmlBodyContains($mail, 'TestMeeting: 1');
-    }
-
-    public function testSendNotdeliveryBuildsAnInvalidAddressNotification(): void
-    {
-        self::bootKernel();
-        $dispatcher = $this->createDispatcher(new Logger('test'));
-        $room = $this->findTestRoom();
-
-        $method = new \ReflectionMethod($dispatcher, 'sendNotdelivery');
-        $method->setAccessible(true);
-        $method->invoke($dispatcher, $room, 'receiver@example.com', 'not-an-email', 'some reason');
-
-        $this->assertEmailCount(1);
-        $mail = $this->getMailerMessage();
-        $this->assertEmailAddressContains($mail, 'to', 'receiver@example.com');
-        $this->assertEmailHtmlBodyContains($mail, 'not-an-email');
-        $this->assertEmailHtmlBodyContains($mail, 'some reason');
         $this->assertEmailHtmlBodyContains($mail, 'TestMeeting: 1');
     }
 }

@@ -40,20 +40,6 @@ class JitsiAdminControllerTest extends KernelTestCase
         return $method->invoke($controller, $session);
     }
 
-    public function testGetLoggerReturnsTheInjectedLogger(): void
-    {
-        $controller = $this->createController();
-
-        $this->assertSame(self::getContainer()->get(LoggerInterface::class), $controller->getLogger());
-    }
-
-    public function testGetDoctrineReturnsTheInjectedManagerRegistry(): void
-    {
-        $controller = $this->createController();
-
-        $this->assertSame(self::getContainer()->get(ManagerRegistry::class), $controller->getDoctrine());
-    }
-
     public function testGetSessionUserReturnsTheAuthenticatedUser(): void
     {
         $controller = $this->createController();

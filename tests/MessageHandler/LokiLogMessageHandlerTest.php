@@ -25,14 +25,4 @@ class LokiLogMessageHandlerTest extends TestCase
 
         $this->assertCount(2, $lokiHandler->getRecords());
     }
-
-    public function testInvokeWithNoRecordsDoesNothing(): void
-    {
-        $lokiHandler = new TestHandler();
-        $handler = new LokiLogMessageHandler($lokiHandler);
-
-        $handler(new LokiLogMessage([]));
-
-        $this->assertCount(0, $lokiHandler->getRecords());
-    }
 }

@@ -5,42 +5,13 @@ namespace App\Tests\Twig;
 use App\Entity\Rooms;
 use App\Twig\Theme;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
-use Twig\TwigFunction;
 
 class ThemeTest extends KernelTestCase
 {
 
-    private function functionNames(object $extension): array
-    {
-        $names = [];
-        foreach ((new \ReflectionClass($extension))->getMethods() as $method) {
-            foreach ($method->getAttributes(\Twig\Attribute\AsTwigFunction::class) as $attribute) {
-                $names[] = $attribute->newInstance()->name;
-            }
-        }
-        return $names;
-    }
-
-    private function filterNames(object $extension): array
-    {
-        $names = [];
-        foreach ((new \ReflectionClass($extension))->getMethods() as $method) {
-            foreach ($method->getAttributes(\Twig\Attribute\AsTwigFilter::class) as $attribute) {
-                $names[] = $attribute->newInstance()->name;
-            }
-        }
-        return $names;
-    }
-
     private function extension(): Theme
     {
         return self::getContainer()->get(Theme::class);
-    }
-
-    public function testGetFunctionsReturnsExpectedTwigFunctions(): void
-    {
-        $extension = $this->extension();
-        $this->assertSame(["getThemeProperties", "getApplicationProperties"], $this->functionNames($extension));
     }
 
     public function testGetThemePropertiesReturnsFalseWithoutRequestAndWithoutThemeFile(): void

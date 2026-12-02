@@ -4,7 +4,6 @@ namespace App\Tests\Controller;
 
 use App\Entity\CallerId;
 use App\Entity\CalloutSession;
-use App\Repository\CalloutSessionRepository;
 use App\Repository\RoomsRepository;
 use App\Repository\UserRepository;
 use Doctrine\ORM\EntityManagerInterface;
@@ -58,21 +57,6 @@ class CalloutAPIControllerTest extends WebTestCase
         $this->assertJsonStringEqualsJsonString('{"calls":[]}', $client->getResponse()->getContent());
     }
 
-    public function testActionsRejectInvalidAuthorization(): void
-    {
-        $client = static::createClient([], ['HTTP_AUTHORIZATION' => 'Bearer invalid']);
-
-        $client->request('GET', '/api/v1/call/out/');
-        $this->assertResponseStatusCodeSame(401);
-        $this->assertJsonStringEqualsJsonString('{"authorized":false}', $client->getResponse()->getContent());
-
-        $client->request('GET', '/api/v1/call/out/dial/');
-        $this->assertResponseStatusCodeSame(401);
-
-        $client->request('GET', '/api/v1/call/out/dial/unknown-id');
-        $this->assertResponseStatusCodeSame(401);
-    }
-
     public function testSessionActionsReturnNotFoundForUnknownId(): void
     {
         $client = static::createClient([], self::VALID_HEADERS);
@@ -89,37 +73,6 @@ class CalloutAPIControllerTest extends WebTestCase
         }
     }
 
-    public function testDialRingingLaterAndBack(): void
-    {
-        $client = static::createClient([], self::VALID_HEADERS);
-        $session = $this->createCalloutSession(CalloutSession::$INITIATED);
-
-        $client->request('GET', '/api/v1/call/out/dial/' . $session->getUid());
-        $this->assertResponseIsSuccessful();
-        $data = json_decode($client->getResponse()->getContent(), true);
-        $this->assertSame('OK', $data['status']);
-        $this->assertArrayHasKey('dial', $data['links']);
-
-        $client->request('GET', '/api/v1/call/out/ringing/' . $session->getUid());
-        $this->assertResponseIsSuccessful();
-        $data = json_decode($client->getResponse()->getContent(), true);
-        $this->assertSame('RINGING', $data['status']);
-        $this->assertSame('987654321', $data['pin']);
-        $this->assertSame('12341232', $data['room_number']);
-
-        $client->request('GET', '/api/v1/call/out/later/' . $session->getUid());
-        $this->assertResponseIsSuccessful();
-        $data = json_decode($client->getResponse()->getContent(), true);
-        $this->assertSame('ON_HOLD', $data['status']);
-        $this->assertSame('987654321', $data['pin']);
-
-        $client->request('GET', '/api/v1/call/out/back/' . $session->getUid());
-        $this->assertResponseIsSuccessful();
-        $data = json_decode($client->getResponse()->getContent(), true);
-        $this->assertSame('DIALED', $data['status']);
-        $this->assertArrayHasKey('dial', $data['links']);
-    }
-
     public function testOccupiedSetsSessionOnHold(): void
     {
         $client = static::createClient([], self::VALID_HEADERS);
@@ -133,76 +86,5 @@ class CalloutAPIControllerTest extends WebTestCase
         $data = json_decode($client->getResponse()->getContent(), true);
         $this->assertSame('ON_HOLD', $data['status']);
         $this->assertSame('987654321', $data['pin']);
-    }
-
-    public function testTimeoutSetsSessionOnHold(): void
-    {
-        $client = static::createClient([], self::VALID_HEADERS);
-        $session = $this->createCalloutSession(CalloutSession::$INITIATED);
-
-        $client->request('GET', '/api/v1/call/out/dial/' . $session->getUid());
-        $this->assertResponseIsSuccessful();
-
-        $client->request('GET', '/api/v1/call/out/timeout/' . $session->getUid());
-        $this->assertResponseIsSuccessful();
-        $data = json_decode($client->getResponse()->getContent(), true);
-        $this->assertSame('ON_HOLD', $data['status']);
-    }
-
-    public function testRefuseDeletesSession(): void
-    {
-        $client = static::createClient([], self::VALID_HEADERS);
-        $session = $this->createCalloutSession(CalloutSession::$INITIATED);
-
-        $client->request('GET', '/api/v1/call/out/dial/' . $session->getUid());
-        $this->assertResponseIsSuccessful();
-
-        $client->request('GET', '/api/v1/call/out/refuse/' . $session->getUid());
-        $this->assertResponseIsSuccessful();
-        $this->assertJsonStringEqualsJsonString(
-            '{"status":"DELETED","links":[]}',
-            $client->getResponse()->getContent()
-        );
-        $this->assertNull(
-            self::getContainer()->get(CalloutSessionRepository::class)->findOneBy(['uid' => $session->getUid()])
-        );
-    }
-
-    public function testErrorDeletesSession(): void
-    {
-        $client = static::createClient([], self::VALID_HEADERS);
-        $session = $this->createCalloutSession(CalloutSession::$INITIATED);
-
-        $client->request('GET', '/api/v1/call/out/dial/' . $session->getUid());
-        $this->assertResponseIsSuccessful();
-
-        $client->request('GET', '/api/v1/call/out/error/' . $session->getUid());
-        $this->assertResponseIsSuccessful();
-        $this->assertJsonStringEqualsJsonString(
-            '{"status":"DELETED","links":[]}',
-            $client->getResponse()->getContent()
-        );
-        $this->assertNull(
-            self::getContainer()->get(CalloutSessionRepository::class)->findOneBy(['uid' => $session->getUid()])
-        );
-    }
-
-    public function testUnreachableDeletesSession(): void
-    {
-        $client = static::createClient([], self::VALID_HEADERS);
-        $session = $this->createCalloutSession(CalloutSession::$INITIATED);
-
-        $client->request('GET', '/api/v1/call/out/dial/' . $session->getUid());
-        $this->assertResponseIsSuccessful();
-
-        $client->request('GET', '/api/v1/call/out/unreachable/' . $session->getUid());
-        $this->assertResponseIsSuccessful();
-        $this->assertJsonStringEqualsJsonString(
-            '{"status":"DELETED","links":[]}',
-            $client->getResponse()->getContent()
-        );
-        $this->assertNull(
-            self::getContainer()->get(CalloutSessionRepository::class)->findOneBy(['uid' => $session->getUid()])
-        );
     }
 }

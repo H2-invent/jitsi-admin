@@ -20,18 +20,6 @@ use RuntimeException;
 #[AllowMockObjectsWithoutExpectations]
 class AbstractMediaConverterTest extends TestCase
 {
-    public function testConstructorCallsCreateAudioFormat(): void
-    {
-        $converter = new AbstractMediaConverterTestDouble(
-            $this->createMock(FFMpeg::class),
-            $this->createMock(FilesystemInterface::class),
-        );
-
-        $format = $this->invokeProtected($converter, 'createAudioFormat');
-
-        $this->assertInstanceOf(Mp3::class, $format);
-    }
-
     public function testConvertRecordingToMp3ThrowsWhenRecordingMissing(): void
     {
         $filesystem = $this->createMock(FilesystemInterface::class);

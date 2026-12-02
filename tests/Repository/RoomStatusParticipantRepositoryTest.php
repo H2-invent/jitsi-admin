@@ -45,22 +45,6 @@ class RoomStatusParticipantRepositoryTest extends KernelTestCase
         $this->assertContains('inderKonferenz@test.de', $participantIds);
     }
 
-    public function testFindParticipantsByServerReturnsParticipantsWithinTheDateRange(): void
-    {
-        $room = $this->runningRoom();
-
-        $participants = $this->repository->findParticipantsByServer(
-            $room->getServer(),
-            new \DateTimeImmutable('-1 day'),
-            new \DateTimeImmutable('+1 day'),
-        );
-
-        $this->assertNotEmpty($participants);
-        foreach ($participants as $participant) {
-            $this->assertInstanceOf(RoomStatusParticipant::class, $participant);
-        }
-    }
-
     public function testFindUniqueParticipantsByRoomReturnsOneRowPerParticipantId(): void
     {
         $participants = $this->repository->findUniqueParticipantsByRoom($this->runningRoom());

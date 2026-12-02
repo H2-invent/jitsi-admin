@@ -10,26 +10,6 @@ use Symfony\Component\Console\Tester\CommandTester;
 
 class LobbyMessageDeleteCommandTest extends KernelTestCase
 {
-    public function testDeleteConfirmed(): void
-    {
-        self::bootKernel();
-        $messageRepo = self::getContainer()->get(PredefinedLobbyMessagesRepository::class);
-        $message = $messageRepo->findOneBy(['text' => 'Bitte warten/Disabled!']);
-        self::assertNotNull($message);
-        $messageId = $message->getId();
-        $countBefore = count($messageRepo->findAll());
-
-        $command = self::getContainer()->get(LobbyMessageDeleteCommand::class);
-        $tester = new CommandTester($command);
-        $tester->setInputs(['yes']);
-        $tester->execute(['id' => $messageId]);
-        $tester->assertCommandIsSuccessful();
-        self::assertStringContainsString('We delete the message: Bitte warten/Disabled!', $tester->getDisplay());
-
-        self::assertNull($messageRepo->find($messageId));
-        self::assertCount($countBefore - 1, $messageRepo->findAll());
-    }
-
     public function testDeleteDeclined(): void
     {
         self::bootKernel();

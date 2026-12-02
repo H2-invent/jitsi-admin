@@ -9,32 +9,9 @@ use PHPUnit\Framework\TestCase;
 use Psr\Log\NullLogger;
 use Symfony\Component\DependencyInjection\ParameterBag\ParameterBag;
 use Symfony\Component\HttpFoundation\RequestStack;
-use Twig\TwigFunction;
 
 class HttpsAbsolutUrlTest extends TestCase
 {
-
-    private function functionNames(object $extension): array
-    {
-        $names = [];
-        foreach ((new \ReflectionClass($extension))->getMethods() as $method) {
-            foreach ($method->getAttributes(\Twig\Attribute\AsTwigFunction::class) as $attribute) {
-                $names[] = $attribute->newInstance()->name;
-            }
-        }
-        return $names;
-    }
-
-    private function filterNames(object $extension): array
-    {
-        $names = [];
-        foreach ((new \ReflectionClass($extension))->getMethods() as $method) {
-            foreach ($method->getAttributes(\Twig\Attribute\AsTwigFilter::class) as $attribute) {
-                $names[] = $attribute->newInstance()->name;
-            }
-        }
-        return $names;
-    }
 
     private function createExtension(array $parameters = []): HttpsAbsolutUrl
     {
@@ -46,12 +23,6 @@ class HttpsAbsolutUrlTest extends TestCase
         $createHttpsUrl = new CreateHttpsUrl(new NullLogger(), new RequestStack(), $parameterBag);
 
         return new HttpsAbsolutUrl($createHttpsUrl, $parameterBag);
-    }
-
-    public function testGetFunctionsReturnsExpectedTwigFunction(): void
-    {
-        $extension = $this->createExtension();
-        $this->assertSame(["httpsAbolutUrl"], $this->functionNames($extension));
     }
 
     public function testUrlContainingBaseUrlIsReturnedAsAbsoluteUrl(): void

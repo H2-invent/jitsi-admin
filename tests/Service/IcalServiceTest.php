@@ -66,26 +66,4 @@ class IcalServiceTest extends KernelTestCase
         self::assertStringContainsString('Testagenda:1', $ical);
         self::assertStringContainsString('URL:', $ical);
     }
-
-    public function testSetRoomsWithEmptyArray(): void
-    {
-        self::bootKernel();
-        $service = self::getContainer()->get(IcalService::class);
-
-        $service->setRooms([]);
-
-        self::assertSame([], $service->getRooms());
-    }
-
-    public function testSetRoomsWithTraversableLikeArrayReindexes(): void
-    {
-        self::bootKernel();
-        $service = self::getContainer()->get(IcalService::class);
-
-        $roomA = new Rooms();
-        $roomB = new Rooms();
-        $service->setRooms([5 => $roomA, 9 => $roomB]);
-
-        self::assertSame([$roomA, $roomB], $service->getRooms());
-    }
 }

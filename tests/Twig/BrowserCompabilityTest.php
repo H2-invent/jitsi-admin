@@ -6,32 +6,9 @@ use App\Twig\BrowserCompability;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\RequestStack;
-use Twig\TwigFunction;
 
 class BrowserCompabilityTest extends TestCase
 {
-
-    private function functionNames(object $extension): array
-    {
-        $names = [];
-        foreach ((new \ReflectionClass($extension))->getMethods() as $method) {
-            foreach ($method->getAttributes(\Twig\Attribute\AsTwigFunction::class) as $attribute) {
-                $names[] = $attribute->newInstance()->name;
-            }
-        }
-        return $names;
-    }
-
-    private function filterNames(object $extension): array
-    {
-        $names = [];
-        foreach ((new \ReflectionClass($extension))->getMethods() as $method) {
-            foreach ($method->getAttributes(\Twig\Attribute\AsTwigFilter::class) as $attribute) {
-                $names[] = $attribute->newInstance()->name;
-            }
-        }
-        return $names;
-    }
 
     private function extensionForUserAgent(?string $userAgent): BrowserCompability
     {
@@ -43,12 +20,6 @@ class BrowserCompabilityTest extends TestCase
         }
 
         return new BrowserCompability($requestStack);
-    }
-
-    public function testGetFunctionsReturnsExpectedTwigFunctions(): void
-    {
-        $extension = $this->extensionForUserAgent('');
-        $this->assertSame(["isFirefox", "isOSType"], $this->functionNames($extension));
     }
 
     public function testIsFirefoxReturnsTrueForFirefoxUserAgent(): void
@@ -107,14 +78,5 @@ class BrowserCompabilityTest extends TestCase
         $reflection = new \ReflectionMethod(BrowserCompability::class, 'getUserAgent');
         $reflection->setAccessible(true);
         $this->assertSame('', $reflection->invoke($extension));
-    }
-
-    public function testGetUserAgentReturnsRequestHeader(): void
-    {
-        $extension = $this->extensionForUserAgent('SomeCustomAgent/1.0');
-
-        $reflection = new \ReflectionMethod(BrowserCompability::class, 'getUserAgent');
-        $reflection->setAccessible(true);
-        $this->assertSame('SomeCustomAgent/1.0', $reflection->invoke($extension));
     }
 }

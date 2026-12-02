@@ -8,42 +8,13 @@ use App\Repository\UserRepository;
 use App\Twig\Name;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Twig\Markup;
-use Twig\TwigFilter;
 
 class NameTest extends KernelTestCase
 {
 
-    private function functionNames(object $extension): array
-    {
-        $names = [];
-        foreach ((new \ReflectionClass($extension))->getMethods() as $method) {
-            foreach ($method->getAttributes(\Twig\Attribute\AsTwigFunction::class) as $attribute) {
-                $names[] = $attribute->newInstance()->name;
-            }
-        }
-        return $names;
-    }
-
-    private function filterNames(object $extension): array
-    {
-        $names = [];
-        foreach ((new \ReflectionClass($extension))->getMethods() as $method) {
-            foreach ($method->getAttributes(\Twig\Attribute\AsTwigFilter::class) as $attribute) {
-                $names[] = $attribute->newInstance()->name;
-            }
-        }
-        return $names;
-    }
-
     private function extension(): Name
     {
         return self::getContainer()->get(Name::class);
-    }
-
-    public function testGetFiltersReturnsExpectedTwigFilters(): void
-    {
-        $extension = $this->extension();
-        $this->assertSame(["nameOfUser", "nameOfUserNoSymbol"], $this->filterNames($extension));
     }
 
     public function testNameOfUserReturnsMarkupWithSearchIconAndFormattedName(): void

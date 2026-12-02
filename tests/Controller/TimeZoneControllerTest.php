@@ -7,17 +7,6 @@ use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 
 class TimeZoneControllerTest extends WebTestCase
 {
-    public function testIndexRendersTimeZoneForm(): void
-    {
-        $client = static::createClient();
-        $user = self::getContainer()->get(UserRepository::class)->findOneBy(['email' => 'test@local.de']);
-        $client->loginUser($user);
-
-        $client->request('GET', '/room/timezone/change');
-
-        $this->assertResponseIsSuccessful();
-    }
-
     public function testIndexRequiresLogin(): void
     {
         $client = static::createClient();

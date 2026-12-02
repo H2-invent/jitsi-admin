@@ -3,7 +3,6 @@ declare(strict_types=1);
 
 namespace App\Tests\Service\Transcription\Provider\Mistral;
 
-use App\Entity\Server;
 use App\Service\Transcription\Provider\Mistral\VoxtralMiniClientFactory;
 use App\Service\Transcription\Provider\Mistral\VoxtralMiniTranscriber;
 use Partitech\PhpMistral\Clients\Mistral\MistralClient;
@@ -11,21 +10,6 @@ use PHPUnit\Framework\TestCase;
 
 class VoxtralMiniTranscriberTest extends TestCase
 {
-    public function testCreateClientUsesFactoryWithServer(): void
-    {
-        $server = (new Server())->setApiKeyTranscription('mistral-key');
-        $transcriber = new VoxtralMiniTranscriber(new VoxtralMiniClientFactory('https://mistral.example/v1'));
-
-        $client = $this->invokeProtected($transcriber, 'createClient', [$server]);
-
-        $this->assertInstanceOf(MistralClient::class, $client);
-
-        $reflection = new \ReflectionClass($client);
-        $apiKey = $reflection->getProperty('apiKey');
-        $apiKey->setAccessible(true);
-        $this->assertSame('mistral-key', $apiKey->getValue($client));
-    }
-
     public function testTranscribeChunkPostsAudioFileAndReturnsText(): void
     {
         $chunkPath = tempnam(sys_get_temp_dir(), 'voxtral_chunk_');

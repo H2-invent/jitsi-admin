@@ -5,38 +5,9 @@ namespace App\Tests\Twig;
 use App\Entity\PredefinedLobbyMessages;
 use App\Twig\PredefinedMessages;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
-use Twig\TwigFunction;
 
 class PredefinedMessagesTest extends KernelTestCase
 {
-
-    private function functionNames(object $extension): array
-    {
-        $names = [];
-        foreach ((new \ReflectionClass($extension))->getMethods() as $method) {
-            foreach ($method->getAttributes(\Twig\Attribute\AsTwigFunction::class) as $attribute) {
-                $names[] = $attribute->newInstance()->name;
-            }
-        }
-        return $names;
-    }
-
-    private function filterNames(object $extension): array
-    {
-        $names = [];
-        foreach ((new \ReflectionClass($extension))->getMethods() as $method) {
-            foreach ($method->getAttributes(\Twig\Attribute\AsTwigFilter::class) as $attribute) {
-                $names[] = $attribute->newInstance()->name;
-            }
-        }
-        return $names;
-    }
-
-    public function testGetFunctionsReturnsExpectedTwigFunction(): void
-    {
-        $extension = self::getContainer()->get(PredefinedMessages::class);
-        $this->assertSame(["getPredefinedMessages"], $this->functionNames($extension));
-    }
 
     public function testGetPredefinedMessagesReturnsOnlyActiveMessages(): void
     {

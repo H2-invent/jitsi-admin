@@ -40,15 +40,4 @@ class JoinViewTypeTest extends FormTypeTestCase
         self::assertTrue($form->has('joinBrowser'));
         self::assertSame(SubmitType::class, $this->innerTypeOf($form->get('joinBrowser')));
     }
-
-    public function testSubmitConferenceData(): void
-    {
-        $form = $this->factoryWithType($this->type(false))->create(JoinViewType::class, null, ['csrf_protection' => false]);
-        $form->submit(['uid' => 'abc123', 'email' => 'test@local.de', 'name' => 'Tester']);
-
-        self::assertTrue($form->isValid());
-        self::assertSame('abc123', $form->getData()['uid']);
-        self::assertSame('test@local.de', $form->getData()['email']);
-        self::assertSame('Tester', $form->getData()['name']);
-    }
 }

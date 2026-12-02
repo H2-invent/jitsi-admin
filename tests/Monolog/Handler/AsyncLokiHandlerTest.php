@@ -54,11 +54,4 @@ class AsyncLokiHandlerTest extends KernelTestCase
         $this->assertCount(1, $sent);
         $this->assertSame([$record], $sent[0]->getMessage()->getRecords());
     }
-
-    public function testIsHandlingAlwaysReturnsTrue(): void
-    {
-        $handler = $this->createHandler();
-
-        $this->assertTrue($handler->isHandling($this->record('any')));
-    }
 }

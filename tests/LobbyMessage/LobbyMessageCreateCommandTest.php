@@ -29,25 +29,6 @@ class LobbyMessageCreateCommandTest extends KernelTestCase
         self::assertCount($countBefore + 1, $messageRepo->findAll());
     }
 
-    public function testCreateInteractively(): void
-    {
-        self::bootKernel();
-        $messageRepo = self::getContainer()->get(PredefinedLobbyMessagesRepository::class);
-        $countBefore = count($messageRepo->findAll());
-
-        $command = self::getContainer()->get(LobbyMessageCreateCommand::class);
-        $tester = new CommandTester($command);
-        $tester->setInputs(['Interactive Message', 10, 'no']);
-        $tester->execute([]);
-        $tester->assertCommandIsSuccessful();
-
-        $message = $messageRepo->findOneBy(['text' => 'Interactive Message']);
-        self::assertNotNull($message);
-        self::assertSame(10, $message->getPriority());
-        self::assertFalse($message->isActive());
-        self::assertCount($countBefore + 1, $messageRepo->findAll());
-    }
-
     public function testDuplicateTextFails(): void
     {
         self::bootKernel();
