@@ -3,6 +3,7 @@
 namespace App\Entity;
 
 use App\Repository\TranscriptionRepository;
+use App\UtilsHelper;
 use DateTimeImmutable;
 use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping as ORM;
@@ -75,12 +76,15 @@ class Transcription
         return $this;
     }
 
-    public function getFileName(): ?string
+    public function getFileName(): string
     {
         if ($this->room === null) {
-            return null;
+            return 'transcription.md';
         }
 
-        return "transcription_{$this->room->getName()}_{$this->createdAt->format('y-m-d_H-i-s')}.md";
+        $roomName = $this->room->getName() ?? '';
+        $roomName = UtilsHelper::slugify($roomName);
+
+        return "transcription_{$roomName}_{$this->createdAt->format('y-m-d_H-i-s')}.md";
     }
 }
