@@ -12,14 +12,11 @@ use App\Service\Transcription\Provider\OpenAI\WhisperMediaConverter;
 use App\Service\Transcription\Provider\OpenAI\WhisperTranscriber;
 use App\Service\Transcription\TranscriptionProvider;
 use App\Service\Transcription\TranscriptionProviderResolver;
-use FFMpeg\Format\Audio\DefaultAudio;
-use FFMpeg\Format\Audio\Mp3;
-use Generator;
-use OpenAI\Client as OpenAIClient;
-use Partitech\PhpMistral\Clients\Mistral\MistralClient;
+use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
 use PHPUnit\Framework\TestCase;
 use RuntimeException;
 
+#[AllowMockObjectsWithoutExpectations]
 class TranscriptionProviderResolverTest extends TestCase
 {
     private TranscriptionProviderResolver $resolver;
@@ -28,13 +25,15 @@ class TranscriptionProviderResolverTest extends TestCase
 
     protected function setUp(): void
     {
+        // The resolver only ever returns the provider instances it was constructed with, so the
+        // converter/transcriber collaborators are mocked: building the real ones would add nothing.
         $this->whisperProvider = new OpenAIWhisperProvider(
-            new ResolverTestWhisperConverter(),
-            new ResolverTestWhisperTranscriber(),
+            $this->createMock(WhisperMediaConverter::class),
+            $this->createMock(WhisperTranscriber::class),
         );
         $this->voxtralMiniProvider = new MistralVoxtralMiniProvider(
-            new ResolverTestVoxtralConverter(),
-            new ResolverTestVoxtralTranscriber(),
+            $this->createMock(VoxtralMiniMediaConverter::class),
+            $this->createMock(VoxtralMiniTranscriber::class),
         );
 
         $this->resolver = new TranscriptionProviderResolver($this->whisperProvider, $this->voxtralMiniProvider);
@@ -61,63 +60,5 @@ class TranscriptionProviderResolverTest extends TestCase
         $this->expectException(RuntimeException::class);
 
         $this->resolver->resolve($server);
-    }
-}
-
-class ResolverTestVoxtralConverter extends VoxtralMiniMediaConverter
-{
-    public function __construct()
-    {
-    }
-
-    protected function createAudioFormat(): DefaultAudio
-    {
-        return new Mp3();
-    }
-}
-
-class ResolverTestVoxtralTranscriber extends VoxtralMiniTranscriber
-{
-    public function __construct()
-    {
-    }
-
-    protected function createClient(Server $server): MistralClient
-    {
-        throw new \LogicException('Not used in this test');
-    }
-
-    protected function transcribeChunk(string $chunkPath, mixed $client): string
-    {
-        return '';
-    }
-}
-
-class ResolverTestWhisperConverter extends WhisperMediaConverter
-{
-    public function __construct()
-    {
-    }
-
-    protected function createAudioFormat(): DefaultAudio
-    {
-        return new Mp3();
-    }
-}
-
-class ResolverTestWhisperTranscriber extends WhisperTranscriber
-{
-    public function __construct()
-    {
-    }
-
-    protected function createClient(Server $server): OpenAIClient
-    {
-        throw new \LogicException('Not used in this test');
-    }
-
-    protected function transcribeChunk(string $chunkPath, mixed $client): string
-    {
-        return '';
     }
 }
