@@ -6,19 +6,34 @@ namespace App\Tests\Service\Transcription\Provider;
 use App\Entity\Server;
 use App\Service\Transcription\Provider\AbstractTranscriber;
 use Generator;
+use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
 use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 
+#[AllowMockObjectsWithoutExpectations]
 class AbstractTranscriberTest extends TestCase
 {
     public function testTranscribeAudioChunksCreatesClientOnceAndFormatsSentences(): void
     {
-        $transcriber = new AbstractTranscriberTestDouble([
-            'a.mp3' => 'Hello world. ',
-            'b.mp3' => 'How are you? ',
-            'c.mp3' => ' Fine!',
-        ]);
         $server = new Server();
+        $client = new \stdClass();
+        $seen = [];
+
+        $transcriber = $this->transcriber();
+        $transcriber->expects($this->once())->method('createClient')->with($server)->willReturn($client);
+        $transcriber->method('transcribeChunk')->willReturnCallback(
+            static function (string $chunkPath, mixed $usedClient) use (&$seen): string {
+                $seen[] = [$chunkPath, $usedClient];
+
+                return match ($chunkPath) {
+                    'a.mp3' => 'Hello world. ',
+                    'b.mp3' => 'How are you? ',
+                    'c.mp3' => ' Fine!',
+                    default => '',
+                };
+            }
+        );
 
         [$text, $chunks] = $transcriber->transcribeAudioChunks(
             $this->generator(['a.mp3', 'b.mp3', 'c.mp3']),
@@ -27,35 +42,37 @@ class AbstractTranscriberTest extends TestCase
 
         $this->assertSame("Hello world.\nHow are you?\nFine!", $text);
         $this->assertSame(['a.mp3', 'b.mp3', 'c.mp3'], $chunks);
-        $this->assertCount(1, $transcriber->clients);
-        $this->assertSame($server, $transcriber->clients[0]);
-        $this->assertSame(['a.mp3', 'b.mp3', 'c.mp3'], array_column($transcriber->transcribed, 0));
-        $this->assertSame($transcriber->transcribed[0][1], $transcriber->transcribed[2][1]);
+        $this->assertSame([['a.mp3', $client], ['b.mp3', $client], ['c.mp3', $client]], $seen);
     }
 
     public function testTranscribeAudioChunksWithNoChunksReturnsEmptyResult(): void
     {
-        $transcriber = new AbstractTranscriberTestDouble([]);
+        $server = new Server();
 
-        [$text, $chunks] = $transcriber->transcribeAudioChunks($this->generator([]), new Server());
+        $transcriber = $this->transcriber();
+        $transcriber->expects($this->once())->method('createClient')->with($server);
+        $transcriber->expects($this->never())->method('transcribeChunk');
+
+        [$text, $chunks] = $transcriber->transcribeAudioChunks($this->generator([]), $server);
 
         $this->assertSame('', $text);
         $this->assertSame([], $chunks);
-        $this->assertCount(1, $transcriber->clients);
-        $this->assertSame([], $transcriber->transcribed);
     }
 
     public function testProcessChunksJoinsWithSingleSpacesAndKeepsChunkList(): void
     {
-        $transcriber = new AbstractTranscriberTestDouble([]);
         $calls = [];
 
-        [$text, $chunks] = $transcriber->callProcessChunks(
-            $this->generator(['x', 'y', 'z']),
-            function (string $chunk) use (&$calls): string {
-                $calls[] = $chunk;
-                return 'T' . $chunk;
-            },
+        [$text, $chunks] = $this->invokeProtected(
+            $this->transcriber(),
+            'processChunks',
+            [
+                $this->generator(['x', 'y', 'z']),
+                function (string $chunk) use (&$calls): string {
+                    $calls[] = $chunk;
+                    return 'T' . $chunk;
+                },
+            ],
         );
 
         $this->assertSame(['x', 'y', 'z'], $calls);
@@ -65,11 +82,13 @@ class AbstractTranscriberTest extends TestCase
 
     public function testProcessChunksWithEmptyGeneratorReturnsEmptyResult(): void
     {
-        $transcriber = new AbstractTranscriberTestDouble([]);
-
-        [$text, $chunks] = $transcriber->callProcessChunks(
-            $this->generator([]),
-            fn(string $chunk): string => $chunk,
+        [$text, $chunks] = $this->invokeProtected(
+            $this->transcriber(),
+            'processChunks',
+            [
+                $this->generator([]),
+                fn(string $chunk): string => $chunk,
+            ],
         );
 
         $this->assertSame('', $text);
@@ -82,9 +101,7 @@ class AbstractTranscriberTest extends TestCase
     #[DataProvider('formatAsSentencesProvider')]
     public function testFormatAsSentences(string $input, string $expected): void
     {
-        $transcriber = new AbstractTranscriberTestDouble([]);
-
-        $this->assertSame($expected, $transcriber->callFormatAsSentences($input));
+        $this->assertSame($expected, $this->invokeProtected($this->transcriber(), 'formatAsSentences', [$input]));
     }
 
     public static function formatAsSentencesProvider(): array
@@ -100,47 +117,27 @@ class AbstractTranscriberTest extends TestCase
         ];
     }
 
+    /**
+     * AbstractTranscriber's two abstract methods are doubled; every concrete method stays the real one.
+     */
+    private function transcriber(): AbstractTranscriber&MockObject
+    {
+        return $this->getMockBuilder(AbstractTranscriber::class)
+            ->disableOriginalConstructor()
+            ->onlyMethods(['createClient', 'transcribeChunk'])
+            ->getMock();
+    }
+
     private function generator(array $items): Generator
     {
         foreach ($items as $item) {
             yield $item;
         }
     }
-}
 
-class AbstractTranscriberTestDouble extends AbstractTranscriber
-{
-    /** @var array<Server> */
-    public array $clients = [];
-
-    /** @var array<array{0: string, 1: mixed}> */
-    public array $transcribed = [];
-
-    public function __construct(private readonly array $responses)
+    private function invokeProtected(object $object, string $method, array $arguments = []): mixed
     {
-    }
-
-    protected function createClient(Server $server): mixed
-    {
-        $this->clients[] = $server;
-
-        return new \stdClass();
-    }
-
-    protected function transcribeChunk(string $chunkPath, mixed $client): string
-    {
-        $this->transcribed[] = [$chunkPath, $client];
-
-        return $this->responses[$chunkPath] ?? '';
-    }
-
-    public function callProcessChunks(Generator $audioChunks, callable $transcribeCallback): array
-    {
-        return $this->processChunks($audioChunks, $transcribeCallback);
-    }
-
-    public function callFormatAsSentences(string $text): string
-    {
-        return $this->formatAsSentences($text);
+        // setAccessible() has been a no-op since PHP 8.1 and is deprecated in 8.5, so invoke directly.
+        return (new \ReflectionMethod($object, $method))->invokeArgs($object, $arguments);
     }
 }

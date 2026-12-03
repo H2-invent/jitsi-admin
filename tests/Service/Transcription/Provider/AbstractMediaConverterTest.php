@@ -3,12 +3,11 @@ declare(strict_types=1);
 
 namespace App\Tests\Service\Transcription\Provider;
 
-use App\Service\Transcription\Provider\AbstractMediaConverter;
+use App\Service\Transcription\Provider\OpenAI\WhisperMediaConverter;
 use FFMpeg\Driver\FFMpegDriver;
 use FFMpeg\FFMpeg;
 use FFMpeg\FFProbe;
 use FFMpeg\Format\Audio\DefaultAudio;
-use FFMpeg\Format\Audio\Mp3;
 use FFMpeg\Media\Video;
 use Gaufrette\File;
 use Gaufrette\FilesystemInterface;
@@ -25,11 +24,11 @@ class AbstractMediaConverterTest extends TestCase
         $filesystem = $this->createMock(FilesystemInterface::class);
         $filesystem->method('has')->with('missing.mp4')->willReturn(false);
 
-        $converter = new AbstractMediaConverterTestDouble($this->createMock(FFMpeg::class), $filesystem);
+        $converter = new WhisperMediaConverter($this->createMock(FFMpeg::class), $filesystem);
 
         $this->expectException(RuntimeException::class);
 
-        $converter->callConvertRecordingToMp3('missing.mp4');
+        $this->invokeProtected($converter, 'convertRecordingToMp3', ['missing.mp4']);
     }
 
     public function testConvertRecordingToMp3EncodesRecordingAndRemovesTempVideo(): void
@@ -68,10 +67,10 @@ class AbstractMediaConverterTest extends TestCase
             }
         );
 
-        $converter = new AbstractMediaConverterTestDouble($ffmpeg, $filesystem);
+        $converter = new WhisperMediaConverter($ffmpeg, $filesystem);
 
         try {
-            $audioPath = $converter->callConvertRecordingToMp3('recording.mp4');
+            $audioPath = $this->invokeProtected($converter, 'convertRecordingToMp3', ['recording.mp4']);
 
             $this->assertSame('raw-video-bytes', $capturedVideoContent);
             $this->assertNotNull($capturedVideoPath);
@@ -92,20 +91,31 @@ class AbstractMediaConverterTest extends TestCase
 
     public function testYieldChunksOfRecordingConvertsThenDelegatesToSplit(): void
     {
-        $converter = new AbstractMediaConverterTestYieldDouble(
-            $this->createMock(FFMpeg::class),
-            $this->createMock(FilesystemInterface::class),
-        );
+        // AbstractMediaConverter cannot be instantiated on its own, so a concrete provider supplies the
+        // two abstract methods; only the two methods this test drives are stubbed, the rest stays real.
+        $converter = $this->getMockBuilder(WhisperMediaConverter::class)
+            ->setConstructorArgs([$this->createMock(FFMpeg::class), $this->createMock(FilesystemInterface::class)])
+            ->onlyMethods(['convertRecordingToMp3', 'splitAudioIntoChunks'])
+            ->getMock();
+        $converter->method('convertRecordingToMp3')->willReturn('/converted/recording.mp4.mp3');
+        $converter->expects($this->once())
+            ->method('splitAudioIntoChunks')
+            ->with('/converted/recording.mp4.mp3')
+            ->willReturnCallback(
+                static function (): Generator {
+                    yield 'chunk-a';
+                    yield 'chunk-b';
+                }
+            );
 
         $chunks = iterator_to_array($converter->yieldChunksOfRecording('recording.mp4'));
 
-        $this->assertSame(['/converted/recording.mp4.mp3'], $converter->splitInput);
         $this->assertSame(['chunk-a', 'chunk-b'], $chunks);
     }
 
     public function testDeleteChunksRemovesExistingFilesAndIgnoresMissingOnes(): void
     {
-        $converter = new AbstractMediaConverterTestDouble(
+        $converter = new WhisperMediaConverter(
             $this->createMock(FFMpeg::class),
             $this->createMock(FilesystemInterface::class),
         );
@@ -123,50 +133,7 @@ class AbstractMediaConverterTest extends TestCase
 
     private function invokeProtected(object $object, string $method, array $arguments = []): mixed
     {
-        $reflection = new \ReflectionMethod($object, $method);
-        $reflection->setAccessible(true);
-
-        return $reflection->invokeArgs($object, $arguments);
-    }
-}
-
-class AbstractMediaConverterTestDouble extends AbstractMediaConverter
-{
-    protected function createAudioFormat(): DefaultAudio
-    {
-        return (new Mp3())->setAudioChannels(1);
-    }
-
-    protected function splitAudioIntoChunks(string $mp3FilePath): Generator
-    {
-        yield from $this->splitByDuration($mp3FilePath, 10.0);
-    }
-
-    public function callConvertRecordingToMp3(string $recordingFileKey): string
-    {
-        return $this->convertRecordingToMp3($recordingFileKey);
-    }
-}
-
-class AbstractMediaConverterTestYieldDouble extends AbstractMediaConverter
-{
-    /** @var array<string> */
-    public array $splitInput = [];
-
-    protected function createAudioFormat(): DefaultAudio
-    {
-        return new Mp3();
-    }
-
-    protected function splitAudioIntoChunks(string $mp3FilePath): Generator
-    {
-        $this->splitInput[] = $mp3FilePath;
-        yield 'chunk-a';
-        yield 'chunk-b';
-    }
-
-    protected function convertRecordingToMp3(string $recordingFileKey): string
-    {
-        return '/converted/' . $recordingFileKey . '.mp3';
+        // setAccessible() has been a no-op since PHP 8.1 and is deprecated in 8.5, so invoke directly.
+        return (new \ReflectionMethod($object, $method))->invokeArgs($object, $arguments);
     }
 }
