@@ -1,14 +1,14 @@
 import express from "express";
-import bodyParser from "body-parser";
 import http from "http";
 import https from "https";
 import fs from "fs";
+import crypto from "crypto";
 import jwt from "jsonwebtoken";
 import { Server } from "socket.io";
 
 import { checkFileContains } from "./checkCertAndKey.js";
 import { websocketState } from "./websocketState.mjs";
-import { loginUser, getOnlineUser, getUserId, redisGetUser, redisSetUser } from "./login.mjs";
+import { loginUser, getOnlineUser, getUserId, redisGetUser, redisSetUser, getPresenceForUserId } from "./login.mjs";
 import { setIO } from "./ioRegistry.mjs";
 import {
   MERCURE_INTERNAL_URL,
@@ -107,8 +107,8 @@ function setupSocketEvents(io) {
 }
 
 function setupRoutes(io) {
-  app.use(bodyParser.urlencoded({ extended: false }));
-  app.use(bodyParser.json());
+  app.use(express.urlencoded({ extended: false }));
+  app.use(express.json());
 
   router.post(MERCURE_INTERNAL_URL, async (req, res) => {
     const authHeader = req.headers.authorization;
@@ -127,7 +127,44 @@ function setupRoutes(io) {
 
   router.get(MERCURE_INTERNAL_URL, (_, res) => res.sendStatus(200));
   router.get("/healthz", (_, res) => res.sendStatus(200));
+
+  // Internal server-to-server endpoint used by the PHP PresenceService. It is authenticated with
+  // the raw shared WEBSOCKET_SECRET (not a user JWT), so browser users cannot call it. A 503
+  // signals "presence unknown" so the caller can fall back to the stored online status.
+  // extensionRegistered tells the PHP ring publisher whether a Chrome extension is connected; the
+  // extension is then the only client that may ring.
+  router.get("/presence/:uid", (req, res) => {
+    const authHeader = req.headers.authorization;
+    if (!authHeader) return res.sendStatus(403);
+
+    const token = authHeader.split(" ")[1];
+    if (!token || !constantTimeSecretEquals(token, WEBSOCKET_SECRET)) return res.sendStatus(403);
+
+    getPresenceForUserId(req.params.uid)
+      .then((presence) => {
+        if (presence === null) return res.status(503).json({ error: "presence unavailable" });
+        res.json({
+          uid: req.params.uid,
+          status: presence.status,
+          extensionRegistered: presence.extensionRegistered
+        });
+      })
+      .catch((presenceError) => {
+        console.error("❌ Presence-Lookup fehlgeschlagen:", presenceError.message);
+        res.status(500).json({ error: "presence lookup failed" });
+      });
+  });
+
   app.use("/", router);
+}
+
+// Constant-time secret comparison. Hashing both values first keeps the comparison independent of
+// the input length and avoids leaking the secret length via timing.
+function constantTimeSecretEquals(provided, expected) {
+  const providedHash = crypto.createHash("sha256").update(provided || "").digest();
+  const expectedHash = crypto.createHash("sha256").update(expected || "").digest();
+
+  return crypto.timingSafeEqual(providedHash, expectedHash);
 }
 
 function startServer(server) {
@@ -151,6 +188,7 @@ function startHeartbeat(io, redis) {
           id: userId,
           status: existingData.status || (socket.decoded?.status === 1 ? "online" : "offline"),
           socketsCount: existingData.socketsCount || 1,
+          extensionSockets: existingData.extensionSockets || 0,
           inMeetingCount: existingData.inMeetingCount || 0,
           away: existingData.away || false,
           awayTime: existingData.awayTime || 5

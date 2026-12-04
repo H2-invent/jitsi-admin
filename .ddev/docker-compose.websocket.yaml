@@ -3,6 +3,8 @@ services:
     container_name: ddev-${DDEV_SITENAME}-websocket
     hostname: ${DDEV_SITENAME}-websocket
     build: ../nodejs
+    working_dir: /usr/src/app
+    command: ["node", "--watch", "server.mjs"]
     restart: unless-stopped
     labels:
       com.ddev.site-name: ${DDEV_SITENAME}
@@ -15,9 +17,12 @@ services:
       - REDIS_ENABLED=true
       - REDIS_HOST=redis
       - WEBSOCKET_SECRET=${MERCURE_JWT_SECRET:-CHANGEME}
+      - WEBSOCKET_STALE_TIMEOUT_MS=${WEBSOCKET_STALE_TIMEOUT_MS:-30000}
     links:
       - redis:ddev-${DDEV_SITENAME}-redis
     volumes:
+      - ../nodejs:/usr/src/app
+      - /usr/src/app/node_modules # keep the node_modules from the Docker build
       - websocket_data:/data
       - websocket_config:/config
 
