@@ -120,7 +120,8 @@ class NewRoomService
                 'callerIds',
                 'tag',
                 'creator',
-                'logs'
+                'logs',
+                'documents'
             ];
             $message = [
                 'roomId'    => $room->getId(),

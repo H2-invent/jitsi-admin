@@ -279,6 +279,12 @@ class Rooms
     #[ORM\OneToMany(mappedBy: 'room', targetEntity: ProvisionerRecord::class, orphanRemoval: true)]
     private Collection $provisionerRecords;
 
+    /**
+     * @var Collection<int, RoomDocument>
+     */
+    #[ORM\OneToMany(mappedBy: 'room', targetEntity: RoomDocument::class, orphanRemoval: true)]
+    private Collection $documents;
+
     public function __construct()
     {
         $this->user               = new ArrayCollection();
@@ -297,6 +303,7 @@ class Rooms
         $this->liveKitRecordings   = new ArrayCollection();
         $this->transcriptions      = new ArrayCollection();
         $this->provisionerRecords  = new ArrayCollection();
+        $this->documents           = new ArrayCollection();
     }
 
     public function __clone()
@@ -320,6 +327,7 @@ class Rooms
         $this->uploadedRecordings = new ArrayCollection();
         $this->liveKitRecordings  = new ArrayCollection();
         $this->transcriptions     = new ArrayCollection();
+        $this->documents          = new ArrayCollection();
 
         $this->callerRoom       = null;
         $this->repeaterProtoype = null;
@@ -1380,6 +1388,36 @@ class Rooms
             // set the owning side to null (unless already changed)
             if ($transcription->getRoom() === $this) {
                 $transcription->setRoom(null);
+            }
+        }
+
+        return $this;
+    }
+
+    /**
+     * @return Collection<int, RoomDocument>
+     */
+    public function getDocuments(): Collection
+    {
+        return $this->documents;
+    }
+
+    public function addDocument(RoomDocument $document): static
+    {
+        if (!$this->documents->contains($document)) {
+            $this->documents->add($document);
+            $document->setRoom($this);
+        }
+
+        return $this;
+    }
+
+    public function removeDocument(RoomDocument $document): static
+    {
+        if ($this->documents->removeElement($document)) {
+            // set the owning side to null (unless already changed)
+            if ($document->getRoom() === $this) {
+                $document->setRoom(null);
             }
         }
 
