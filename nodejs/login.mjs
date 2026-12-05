@@ -119,22 +119,37 @@ export async function loginUser(socket) {
     // presence status, but the PHP side needs to know it is there (it takes over ringing).
     socket.isExtension = isExtensionSocket(socket, userId);
 
+    const existingLocal = user[userId];
+    const existingData = await redisGetUser(userId);
+
+    // The token carries the status its page was rendered with. A connected socket is evidence the
+    // user is reachable, so a claim may only raise the status to "online": a stale tab (or the
+    // extension) reconnecting with an old "offline" claim must not demote a live session, and a
+    // fresh login's "online" claim must win over an entry that is still stuck on offline.
+    // Dropping to offline stays reserved for an explicit status change or the last disconnect.
+    const existingStatus = existingLocal?.status ?? existingData?.status ?? initialStatus;
+    const status = initialStatus === "online" ? "online" : existingStatus;
+
     // Always create/manage local User for socket operations (sendToAllSockets, away timer, etc.)
-    if (!user[userId]) {
-      user[userId] = new User(userId, socket, initialStatus);
+    if (existingLocal) {
+      existingLocal.addSocket(socket);
+      // Keep the in-memory record in step with the resolved status, otherwise getStatus() (and the
+      // sendUserStatus the browser renders) keeps reporting the old value.
+      if (existingLocal.status !== status) {
+        existingLocal.status = status;
+        existingLocal.offline = status === "offline";
+        existingLocal.sendToAllSockets("sendUserStatus", existingLocal.getStatus());
+      }
     } else {
-      user[userId].addSocket(socket);
+      user[userId] = new User(userId, socket, status);
     }
 
     // Also persist to Redis for cross-instance presence
-    const existingData = await redisGetUser(userId);
-    const socketCount = (existingData?.socketsCount || 0) + 1;
-    const extensionSockets = (existingData?.extensionSockets || 0) + (socket.isExtension ? 1 : 0);
     await redisSetUser(userId, {
       id: userId,
-      status: initialStatus,
-      socketsCount: socketCount,
-      extensionSockets,
+      status,
+      socketsCount: (existingData?.socketsCount || 0) + 1,
+      extensionSockets: (existingData?.extensionSockets || 0) + (socket.isExtension ? 1 : 0),
       inMeetingCount: existingData?.inMeetingCount || 0,
       away: existingData?.away || false,
       awayTime: existingData?.awayTime || AWAY_TIME
