@@ -14,11 +14,12 @@ export function initStatus() {
 
     $('.changeStatus').click(function (e) {
         e.preventDefault();
-        var href = this.getAttribute('href');
-        if (href !== '#') {
-            $.get(href);
-        }
-        var target = this.closest('.profile').querySelector('.profileLine');
+        // Only the persisted value goes to the server (away and inMeeting share "online").
+        // It is a POST so that prefetching the link cannot change a user's presence.
+        $.post(this.dataset.url, {
+            status: this.dataset.persistedStatus,
+            _token: this.dataset.token
+        });
         profillLine.dataset.status = this.dataset.status;
         status = this.dataset.status;
         setStatus();
