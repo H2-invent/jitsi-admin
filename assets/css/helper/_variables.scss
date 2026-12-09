@@ -12,6 +12,10 @@ $contrast-white: rgb(253, 253, 253);
 $black_background : oklch(21.5% 0 0);
 $black_background_active : oklch(25% 0 0);
 $black_foreground: oklch(25% 0 0);
+$light_foreground: oklch(99.2% 0 0);
+$light_background_active: oklch(97.5% 0 0);
+$light_border-color: oklch(90% 0 0);
+$light_card-border-color: oklch(94% 0 0);
 $black_navbar: oklch(14.5% 0 0);
 $black_font-color: oklch(92% 0 0);
 $black_border-color: oklch(33% 0 0);
@@ -36,7 +40,7 @@ $box-shadow:           0 0.5rem 1rem rgba(0, 0, 0, 0.15) !default;
 $success-color:        #14a44d !default;
 $warning-color:        #e4a11b !default;
 $danger-color:         #dc4c64 !default;
-$cardBackground_bright: scale-color($main-color, $lightness: 97%);
+$cardBackground_bright: $light_foreground;
 $cardBackground_dark: $black_foreground;
 $card-box-shadow: 0px 1px 8px 0px rgba(0, 0, 0, 0.2),
 0px 3px 4px 0px rgba(0, 0, 0, 0.14),

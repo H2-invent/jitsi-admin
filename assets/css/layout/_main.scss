@@ -1270,6 +1270,16 @@ a:hover {
   border-radius: 6px 6px 0 0 !important;
 }
 
+.nav-mat-tabs .underline {
+  border-bottom-width: 1px !important;
+}
+
+.nav-mat-tabs .nav-mat-item.nav-mat-item.mat-active,
+.nav-mat-tabs .nav-mat-item.nav-mat-item:hover {
+  background: $light_background_active;
+  border-radius: 6px 6px 0 0;
+}
+
 .nav-mat-link {
   display: flex !important;
   justify-content: center;
@@ -1734,7 +1744,7 @@ a:hover {
 
 .card {
   box-shadow: none;
-  border: 1px solid #dee2e6;
+  border: 1px solid $light_card-border-color;
   //box-shadow: $card-box-shadow;
   background-color: $cardBackground_bright;
   border-radius: 6px;
@@ -2073,4 +2083,9 @@ a:hover {
     color: white !important;
   }
 
+}
+
+.input-group:has(.dateTimePicker_h2) > .btn-outline-primary {
+  border-color: var(--color-button, #4f4f4f) !important;
+  color: #4f4f4f !important;
 }
