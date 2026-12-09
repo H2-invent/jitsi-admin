@@ -657,6 +657,10 @@ hr {
   &.favorites {
     background-color: $black_foreground;
 
+    .card-title {
+      color: $black_font-color;
+    }
+
     .card-background {
       background-color: $cardBackground_dark!important;
     }
@@ -669,4 +673,24 @@ hr {
 
 .language-dropdown-menue {
   background-color: $black_navbar;
+}
+
+.inviteNewParticipants .content {
+  border-color: $black_border-color;
+  background-color: black;
+  color: $black_font-color;
+
+  p {
+    color: $black_font-color;
+  }
+}
+
+.input-group:has(.dateTimePicker_h2) > .btn-outline-primary {
+  border-color: $black_border-color !important;
+  background-color: $black_background !important;
+  color: $black_font-color !important;
+
+  & + .btn-outline-primary {
+    border-left: 1px solid $black_border-color !important;
+  }
 }
