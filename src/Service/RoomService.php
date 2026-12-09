@@ -365,7 +365,18 @@ class RoomService
             $payload['context']['features'] = $screen;
         }
 
-        $payload['theme']['colorScheme'] = $this->userPreferences->getColorScheme();
+        $payload['theme'] = [
+            'colorScheme' => $this->userPreferences->getColorScheme(),
+            'colors' => [
+                'primaryColor' => $this->themeService->getThemeProperty('primaryColor'),
+                'primaryTextColor' => $this->themeService->getThemeProperty('primaryTextColor'),
+                'secondaryColor' => $this->themeService->getThemeProperty('secondaryColor'),
+                'secondaryTextColor' => $this->themeService->getThemeProperty('secondaryTextColor'),
+                'colorButton' => $this->themeService->getThemeProperty('colorButton'),
+                'colorButtonText' => $this->themeService->getThemeProperty('colorButtonText'),
+                'colorButtonHover' => $this->themeService->getThemeProperty('colorButtonHover'),
+                'colorButtonActive' => $this->themeService->getThemeProperty('colorButtonActive'),
+        ]];
 
         return $payload;
     }
