@@ -6,11 +6,16 @@ oneup_flysystem:
                 client: ct_file_store.s3
                 bucket: "%env(AWS_BUCKET_NAME)%"
                 prefix: profile
+        room_documents_adapter:
+            local:
+                location: '%kernel.project_dir%/data/documents' # Nicht öffentlich zugänglich
 
     filesystems:
         assets_fs:
             adapter: assets_adapter
             mount: assets_fs
+        room_documents_fs:
+            adapter: room_documents_adapter
 
 #oneup_flysystem:
 #    adapters:
