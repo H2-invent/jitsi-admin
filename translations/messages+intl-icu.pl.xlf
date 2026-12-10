@@ -1598,6 +1598,18 @@
         <source>addhock.notification.pushMessage</source>
         <target state="translated">{name} chciałby utworzyć z Tobą wideokonferencję ad hoc</target>
       </trans-unit>
+      <trans-unit id="ADHOC_OFFLINE" resname="addhock.notification.offline">
+        <source>addhock.notification.offline</source>
+        <target state="translated">Uczestnik jest offline lub nie jest zalogowany. Nie można rozpocząć połączenia.</target>
+      </trans-unit>
+      <trans-unit id="ADHOC_NO_ANSWER" resname="addhock.notification.noAnswer">
+        <source>addhock.notification.noAnswer</source>
+        <target state="translated">Uczestnik nie odpowiedział.</target>
+      </trans-unit>
+      <trans-unit id="ADHOC_DECLINED" resname="addhock.notification.declined">
+        <source>addhock.notification.declined</source>
+        <target state="translated">Uczestnik odrzucił połączenie.</target>
+      </trans-unit>
       <trans-unit id="X.81kVh" resname="common.loadingTime">
         <source>common.loadingTime</source>
         <target state="translated">Czas wczytywania</target>
@@ -2649,6 +2661,18 @@ Ihre E-Mail-Adresse: {email}</target>
       <trans-unit id="iMnx3Yn" resname="Bitte warten Sie. Ihre Konferenz wird bereitgestellt">
         <source>Bitte warten Sie. Ihre Konferenz wird bereitgestellt</source>
         <target state="needs-translation">Bitte warten Sie. Ihre Konferenz wird bereitgestellt</target>
+      </trans-unit>
+      <trans-unit id="hSt4nDb" resname="Hot Standby">
+        <source>Hot Standby</source>
+        <target state="needs-translation">Hot Standby</target>
+      </trans-unit>
+      <trans-unit id="hSt4nOk" resname="Hot Standby Einstellung erfolgreich gespeichert">
+        <source>Hot Standby Einstellung erfolgreich gespeichert</source>
+        <target state="needs-translation">Hot Standby Einstellung erfolgreich gespeichert</target>
+      </trans-unit>
+      <trans-unit id="hSt4nEr" resname="Fehler beim Speichern der Hot Standby Einstellung">
+        <source>Fehler beim Speichern der Hot Standby Einstellung</source>
+        <target state="needs-translation">Fehler beim Speichern der Hot Standby Einstellung</target>
       </trans-unit>
     </body>
   </file>
