@@ -100,10 +100,8 @@ class RepeaterController extends JitsiAdminController
 
     #[\Symfony\Component\Routing\Attribute\Route(path: '/room/repeater/edit/repeat', name: 'repeater_edit_repeater')]
     public function editRepeater(
-        ParameterBagInterface $parameterBag,
         Request               $request,
-        RepeaterService       $repeaterService,
-        RoomAddService        $roomAddService
+        RepeaterService       $repeaterService
     ): Response {
         $repeater = $this->doctrine->getRepository(Repeat::class)->find($request->query->get('repeat'));
         $uid      = $repeater->getUid();
