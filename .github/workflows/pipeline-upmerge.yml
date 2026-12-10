@@ -1,4 +1,17 @@
+name: Upmerge chain across release branches
+
+on:
+  push:
+    branches:
+      - master
+      - main
+      - 'release/**'
+
 permissions: {}
+
+concurrency:
+  group: upmerge-chain
+  cancel-in-progress: false
 
 jobs:
   upmerge-chain:
