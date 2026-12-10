@@ -19,6 +19,47 @@ use Symfony\Component\Messenger\Exception\MessageDecodingFailedException;
 use Symfony\Component\Messenger\Transport\TransportInterface;
 use Symfony\Component\Process\Process;
 
+/**
+ * @phpstan-type ErrorEntry array{phase: string, message: string, count: int, first: float, last: float}
+ * @phpstan-type ErrorMap array<string, ErrorEntry>
+ * @phpstan-type PublishResult array{
+ *     published: int,
+ *     failed: int,
+ *     aborted: bool,
+ *     latencies: list<float>,
+ *     errors: ErrorMap,
+ *     connect_ms: list<float>,
+ *     max_outage_s: float,
+ *     unrecovered: bool,
+ *     started_at: float,
+ *     finished_at: float,
+ *     peak_memory: int,
+ * }
+ * @phpstan-type ConsumeResult array{
+ *     received: int,
+ *     duplicates: int,
+ *     foreign: int,
+ *     undecodable: int,
+ *     timed_out: bool,
+ *     aborted: bool,
+ *     get_latencies: list<float>,
+ *     ack_latencies: list<float>,
+ *     e2e_latencies: list<float>,
+ *     errors: ErrorMap,
+ *     started_at: float,
+ *     last_received_at: float|null,
+ * }
+ * @phpstan-type ConnectionInfo array{}|array{
+ *     host: string,
+ *     tls: bool,
+ *     heartbeat: int,
+ *     connect_timeout: float,
+ *     read_timeout: float,
+ *     write_timeout: float,
+ *     persistent: bool,
+ *     confirm_timeout: string,
+ * }
+ */
 #[AsCommand(
     name: 'app:amqp:performance-test',
     description: 'Benchmark the RabbitMQ/AMQP connection (throughput, latency, errors, message loss) using the "test" transport',
@@ -131,7 +172,7 @@ HELP);
         $connectionInfo = $this->getConnectionInfo();
         $this->renderSettings($io, $runId, $messages, $payloadSize, $processes, $rate, $concurrent, $connectionInfo);
 
-        $queued = $this->transport->getMessageCount();
+        $queued = $this->getAmqpTransport()->getMessageCount();
         if ($queued > 0) {
             $io->warning(sprintf('%d message(s) already in the "%s" queue. They will be discarded and distort the consume measurement.', $queued, self::TRANSPORT_NAME));
         }
@@ -205,7 +246,7 @@ HELP);
         $start = hrtime(true);
         try {
             // opens the connection + channel and declares the queue
-            $this->transport->getMessageCount();
+            $this->getAmqpTransport()->getMessageCount();
         } catch (\Throwable $e) {
             return $this->describeThrowable($e);
         }
@@ -213,6 +254,9 @@ HELP);
         return (hrtime(true) - $start) / 1e6;
     }
 
+    /**
+     * @return PublishResult
+     */
     private function publish(string $runId, int $offset, int $count, int $payloadSize, float $rate, int $maxErrors, ?\Closure $onProgress): array
     {
         $connectMs = $this->measureConnect();
@@ -322,6 +366,8 @@ HELP);
 
     /**
      * @param Process[] $workers
+     *
+     * @return PublishResult
      */
     private function collectWorkerResults(array $workers): array
     {
@@ -389,6 +435,9 @@ HELP);
         return $merged;
     }
 
+    /**
+     * @return ConsumeResult
+     */
     private function consumeAfterPublishing(SymfonyStyle $io, string $runId, int $expected, int $timeout, int $maxErrors): array
     {
         $io->section('Consuming');
@@ -403,6 +452,8 @@ HELP);
     /**
      * @param \Closure(): bool $publishersRunning
      * @param \Closure(): int $expectedCount only called once publishers are done
+     *
+     * @return ConsumeResult
      */
     private function consume(string $runId, \Closure $publishersRunning, \Closure $expectedCount, int $idleTimeout, int $maxErrors, ProgressBar $progress): array
     {
@@ -498,6 +549,9 @@ HELP);
         return $result;
     }
 
+    /**
+     * @return ConnectionInfo
+     */
     private function getConnectionInfo(): array
     {
         // the Messenger transport does not expose its connection, so it is read via reflection for diagnostics only
@@ -521,6 +575,9 @@ HELP);
         ];
     }
 
+    /**
+     * @param ConnectionInfo $info
+     */
     private function renderSettings(SymfonyStyle $io, string $runId, int $messages, int $payloadSize, int $processes, float $rate, bool $concurrent, array $info): void
     {
         $io->definitionList(
@@ -542,6 +599,11 @@ HELP);
         );
     }
 
+    /**
+     * @param PublishResult $publish
+     * @param ConsumeResult $consume
+     * @param ConnectionInfo $info
+     */
     private function renderReport(SymfonyStyle $io, array $publish, array $consume, int $payloadSize, float $rate, bool $concurrent, array $info): int
     {
         $publishDuration = max($publish['finished_at'] - $publish['started_at'], 1e-6);
@@ -605,6 +667,13 @@ HELP);
         return Command::SUCCESS;
     }
 
+    /**
+     * @param PublishResult $publish
+     * @param ConsumeResult $consume
+     * @param ConnectionInfo $info
+     *
+     * @return list<string>
+     */
     private function buildHints(array $publish, array $consume, float $publishRate, float $consumeRate, float $targetRate, int $lost, int $unexpected, bool $concurrent, array $info): array
     {
         $hints = [];
@@ -653,6 +722,11 @@ HELP);
         return $hints;
     }
 
+    /**
+     * @param list<float> $values
+     *
+     * @return list<string|int>
+     */
     private function latencyRow(string $label, array $values): array
     {
         if ($values === []) {
@@ -672,6 +746,9 @@ HELP);
         ];
     }
 
+    /**
+     * @param list<float> $values
+     */
     private function percentile(array $values, float $percentile, bool $sorted = false): ?float
     {
         if ($values === []) {
@@ -685,6 +762,9 @@ HELP);
         return (float)$values[$index];
     }
 
+    /**
+     * @param ErrorMap $errors
+     */
     private function recordError(array &$errors, string $phase, string $message): void
     {
         $now = microtime(true);
@@ -692,6 +772,15 @@ HELP);
         $errors[$key] ??= ['phase' => $phase, 'message' => $message, 'count' => 0, 'first' => $now, 'last' => $now];
         $errors[$key]['count']++;
         $errors[$key]['last'] = $now;
+    }
+
+    private function getAmqpTransport(): AmqpTransport
+    {
+        if (!$this->transport instanceof AmqpTransport) {
+            throw new \LogicException(sprintf('Transport "%s" is not AMQP! Found: %s', self::TRANSPORT_NAME, get_debug_type($this->transport)));
+        }
+
+        return $this->transport;
     }
 
     private function describeThrowable(\Throwable $e): string
