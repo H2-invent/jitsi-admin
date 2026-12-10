@@ -6,6 +6,7 @@ namespace App\Twig;
 use App\Entity\Rooms;
 use App\Entity\Server;
 use Doctrine\ORM\EntityManagerInterface;
+use SortDirection;
 
 class RoomsInFuture
 {
@@ -31,7 +32,7 @@ class RoomsInFuture
             ->andWhere($qb->expr()->isNotNull('rooms.moderator'))
             ->setParameter('server', $server)
             ->setParameter('now', $now)
-            ->orderBy('rooms.startUtc', 'ASC');
+            ->orderBy('rooms.startUtc', SortDirection::Ascending);
         $rooms = $qb->getQuery()->getResult();
 
         return $rooms;

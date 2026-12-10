@@ -11,6 +11,7 @@ use App\Service\TimeZoneService;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\ORM\Query\Expr\Join;
 use Doctrine\Persistence\ManagerRegistry;
+use SortDirection;
 
 /**
  * @extends ServiceEntityRepository<Rooms>
@@ -98,7 +99,7 @@ class RoomsRepository extends ServiceEntityRepository
             )
             ->setParameter('now', $now)
             ->setParameter('user', $user)
-            ->orderBy('r.startUtc', 'ASC')
+            ->orderBy('r.startUtc', SortDirection::Ascending)
             ->getQuery()
             ->getResult();
     }
@@ -165,7 +166,7 @@ class RoomsRepository extends ServiceEntityRepository
             ->andWhere($qb->expr()->isNull('participant.id'))
             ->setParameter('now', $now)
             ->setParameter('user', $user)
-            ->orderBy('r.startUtc', 'DESC')
+            ->orderBy('r.startUtc', SortDirection::Descending)
             ->setMaxResults($this->amountperLayz)
             ->setFirstResult($this->amountperLayz * (int)$offset)
             ->getQuery()
@@ -194,7 +195,7 @@ class RoomsRepository extends ServiceEntityRepository
             ->andWhere($qb->expr()->orX($qb->expr()->isNull('r.scheduleMeeting'), 'r.scheduleMeeting = false'))
             ->andWhere($qb->expr()->orX($qb->expr()->isNull('r.persistantRoom'), 'r.persistantRoom = false'))
             ->setParameter('user', $user)
-            ->orderBy('r.startUtc', 'ASC')
+            ->orderBy('r.startUtc', SortDirection::Ascending)
             ->getQuery()
             ->getResult();
     }
@@ -248,7 +249,7 @@ class RoomsRepository extends ServiceEntityRepository
             )
             ->setParameter('now', $now)
             ->setParameter('user', $user)
-            ->orderBy('r.startUtc', 'ASC')
+            ->orderBy('r.startUtc', SortDirection::Ascending)
             ->getQuery()
             ->getResult();
     }
@@ -359,7 +360,7 @@ class RoomsRepository extends ServiceEntityRepository
             )
             ->setParameter('user', $user)
             ->andWhere('rooms.persistantRoom = true')
-            ->orderBy('rooms.id', 'ASC')
+            ->orderBy('rooms.id', SortDirection::Ascending)
             ->setMaxResults($this->amountperLayz)
             ->setFirstResult($this->amountperLayz * (int)$offset);
 
@@ -392,7 +393,7 @@ class RoomsRepository extends ServiceEntityRepository
             )
             ->setParameter('now', $now)
             ->setParameter('user', $user)
-            ->orderBy('r.startUtc', 'ASC')
+            ->orderBy('r.startUtc', SortDirection::Ascending)
             ->getQuery()
             ->getResult();
     }
@@ -473,9 +474,9 @@ class RoomsRepository extends ServiceEntityRepository
             )
             ->setParameter('now', $now)
             ->setParameter('user', $user)
-            ->addOrderBy('list_order_category', 'ASC')
-            ->addOrderBy('list_order_is_null', 'DESC')
-            ->addOrderBy('r.startUtc', 'ASC')
+            ->addOrderBy('list_order_category', SortDirection::Ascending)
+            ->addOrderBy('list_order_is_null', SortDirection::Descending)
+            ->addOrderBy('r.startUtc', SortDirection::Ascending)
             ->getQuery()
             ->getResult();
 
@@ -508,8 +509,8 @@ class RoomsRepository extends ServiceEntityRepository
             ->leftJoin('r.repeaterProtoype', 'repeaterProtoype')
             ->andWhere(':user MEMBER OF r.favoriteUsers')
             ->setParameter('user', $user)
-            ->addOrderBy('list_order_is_null', 'DESC')
-            ->addOrderBy('r.startUtc', 'ASC')
+            ->addOrderBy('list_order_is_null', SortDirection::Descending)
+            ->addOrderBy('r.startUtc', SortDirection::Ascending)
             ->getQuery()
             ->getResult();
 
@@ -678,7 +679,7 @@ class RoomsRepository extends ServiceEntityRepository
             ->setParameter('now', $now)
             ->setParameter('true', true)
             ->setParameter('false', false)
-            ->orderBy('r.startUtc', 'ASC')
+            ->orderBy('r.startUtc', SortDirection::Ascending)
             ->getQuery()
             ->getResult();
     }
