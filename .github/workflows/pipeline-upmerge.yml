@@ -1,35 +1,29 @@
-name: Upmerge chain across release branches
+permissions: {}
 
-on:
-  push:
-    branches:
-      - master
-      - main
-      - 'release/**'
-
-permissions:
-  contents: write
-  pull-requests: write
- 
-concurrency:
-  group: upmerge-chain
-  cancel-in-progress: false
- 
 jobs:
   upmerge-chain:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
+      - name: GitHub App Token erzeugen
+        id: app-token
+        uses: actions/create-github-app-token@v3
+        with:
+          app-id: ${{ secrets.GH_APP_PR_ID }}
+          private-key: ${{ secrets.GH_APP_PR_KEY }}
+          permission-contents: write
+          permission-pull-requests: write
+
       - name: Checkout
         uses: actions/checkout@v7
         with:
           fetch-depth: 0
-          token: ${{ secrets.GITHUB_TOKEN }}
- 
+          token: ${{ steps.app-token.outputs.token }}
+
       - name: Upmerge-Kette durchlaufen
         uses: h2-invent/action-upmerge-release@v1
         with:
           event-name: push
           base-ref: ${{ github.ref_name }}
           pr-merged: true
-          gh-token: ${{ secrets.GITHUB_TOKEN }}
+          gh-token: ${{ steps.app-token.outputs.token }}
