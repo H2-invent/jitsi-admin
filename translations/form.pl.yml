@@ -70,6 +70,8 @@ option:
 lable.serverUrl: Adres URL serwera konferencyjnego
 label.appId: ID aplikacji
 label.appSecret: App-Secret
+label.showPassword: Pokaż hasło
+label.hidePassword: Ukryj hasło
 label.scheduleMeeting: Zaproponuj termin
 help:
   serverUrl: Wpisz bez „https://“ (n.p. meet.jit.si)
@@ -77,6 +79,7 @@ help:
   teilnehmerEmailhinzufuegenModerator: Można dodać wiele adresów e-mail jednocześnie. Proszę wpisać każdy adres e-mail w osobnym wierszu.
   serverName: Wpisz nazwę serwera. Jest ona wyświetlana uczestnikom.
   secondEmail: Wszystkie e-maile wysyłane na mój standardowy adres powinny być także wysyłane na te adresy e-mail (oddziel je przecinkami).
+  hotstandbyEnabled: Die Einwahl in eine Konferenz ist mit mehreren Geräten gleichzeitig möglich. Fällt das aktive Gerät aus, wird automatisch auf ein Ersatzgerät umgeschaltet.
   corsHeader: Jeśli ustawiony jest nagłówek CORS lub frame-ancestor, który nie odwołuje się do tego adresu URL, nie można używać interfejsu API Jitsi-iFrame. Niektóre funkcje mog być niedostępne.
   jigasiApiUrl: Wprowadź tutaj API Jigasi, którego można użyć do odzyskania numeru PIN konferencji. Zwykle kończy się na "ConferenceMapper”.
   jigasiNumberUrl: 'Tragen Sie hier die Einwahlnummer im JSON Format ein. Dafür sind diese einzutragen wie sie in Jigasi in der "numbers.json" eingetragen sind.'
@@ -147,6 +150,7 @@ label:
   lobby: Poczekalnia
   isE2EEEnabled: Ende-zu-Ende-Verschlüsselung (E2EE) aktivieren
   secondEmail: Dodatkowy adres e-mail
+  hotstandbyEnabled: Hot Standby für alle Konferenzen aktivieren
   profilImage: Zdjęcie profilowe (będzie wyświetlane na spotkaniu Jitsi-Meet)
   corsHeader: Nagłówek CORS lub nagłówek ancestor-frame
   tag: Kategoria
