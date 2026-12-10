@@ -51,7 +51,7 @@ class IndexController extends JitsiAdminController
 
         $data = [];
         // dataStr wird mit den Daten uid und email encoded übertragen. Diese werden daraufhin als Vorgaben in das Formular eingebaut
-        $dataStr = $request->get('data');
+        $dataStr = $request->query->get('data');
         $dataAll = base64_decode($dataStr);
         parse_str($dataAll, $data);
 

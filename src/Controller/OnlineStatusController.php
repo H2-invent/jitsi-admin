@@ -32,7 +32,7 @@ class OnlineStatusController extends JitsiAdminController
     {
         $em   = $this->doctrine->getManager();
         $user = $this->getUser();
-        $user->setOnlineStatus($request->get('status'));
+        $user->setOnlineStatus($request->query->getInt('status'));
         $em->persist($user);
         $em->flush();
 

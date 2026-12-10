@@ -46,7 +46,7 @@ class RoomController extends JitsiAdminController
             return $room;
         }
         $servers = $serverUserManagment->getServersFromUser($this->getUser());
-        $id      = $request->get('id') ?? null;
+        $id      = $request->query->get('id') ?? null;
         $edit    = ($id !== null);
         $title   = $edit ? $translator->trans('Konferenz bearbeiten') : $translator->trans('Neue Konferenz erstellen');
         $roomold = clone $room;
@@ -172,7 +172,7 @@ class RoomController extends JitsiAdminController
         RepeaterService   $repeaterService,
         RemoveRoomService $removeRoomService
     ): Response {
-        $room  = $this->doctrine->getRepository(Rooms::class)->findOneBy(['id' => $request->get('room')]);
+        $room  = $this->doctrine->getRepository(Rooms::class)->findOneBy(['id' => $request->query->get('room')]);
         $color = 'danger';
         $snack = 'Keine Berechtigung';
 
@@ -231,8 +231,8 @@ class RoomController extends JitsiAdminController
 
         if (UtilsHelper::isAllowedToOrganizeRoom($this->getUser(), $roomNew)) {
             $servers = $serverUserManagment->getServersFromUser($this->getUser());
-            if ($request->get('serverfake')) {
-                $tmp = $this->doctrine->getRepository(Server::class)->find($request->get('serverfake'));
+            if ($request->query->get('serverfake')) {
+                $tmp = $this->doctrine->getRepository(Server::class)->find($request->query->get('serverfake'));
                 if ($tmp) {
                     $serverChhose = $tmp;
                     $roomNew->setServer($serverChhose);

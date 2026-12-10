@@ -5,6 +5,7 @@ namespace App\Controller\Api;
 use App\Entity\Rooms;
 use App\Helper\BearerTokenAuthHelper;
 use App\Helper\JitsiAdminController;
+use App\Helper\RequestParamHelper;
 use App\Repository\RoomsRepository;
 use App\Service\Api\RoomService;
 use App\Service\InviteService;
@@ -66,12 +67,12 @@ class APIUserController extends JitsiAdminController
     #[\Symfony\Component\Routing\Attribute\Route(path: '/api/v1/user', name: 'apiV1_roomAddUser', methods: ['POST'])]
     public function addUserToRoom(Request $request, RoomService $roomService): Response
     {
-        $room   = $this->doctrine->getRepository(Rooms::class)->findOneBy(['uidReal' => $request->get('uid')]);
+        $room   = $this->doctrine->getRepository(Rooms::class)->findOneBy(['uidReal' => RequestParamHelper::getString($request, 'uid')]);
         $apiKey = $this->bearerTokenAuthHelper->getBearerTokenFromRequest($request);
         if ($room->getServer()->getApiKey() !== $apiKey) {
             return new JsonResponse(['error' => true, 'text' => 'No Server found']);
         }
-        $email = $request->get('email');
+        $email = RequestParamHelper::getString($request, 'email');
 
         return new JsonResponse($roomService->addUserToRoom($room, $email));
     }
@@ -79,12 +80,12 @@ class APIUserController extends JitsiAdminController
     #[\Symfony\Component\Routing\Attribute\Route(path: '/api/v1/user', name: 'apiV1_roomDeleteUser', methods: ['DELETE'])]
     public function removeUserFromRoom(LicenseService $licenseService, Request $request, RoomService $roomService): Response
     {
-        $room   = $this->doctrine->getRepository(Rooms::class)->findOneBy(['uidReal' => $request->get('uid')]);
+        $room   = $this->doctrine->getRepository(Rooms::class)->findOneBy(['uidReal' => RequestParamHelper::getString($request, 'uid')]);
         $apiKey = $this->bearerTokenAuthHelper->getBearerTokenFromRequest($request);
         if ($room->getServer()->getApiKey() !== $apiKey || !$licenseService->verify($room->getServer())) {
             return new JsonResponse(['error' => true, 'text' => 'No Server found']);
         }
-        $email = $request->get('email');
+        $email = RequestParamHelper::getString($request, 'email');
 
         return new JsonResponse($roomService->removeUserFromRoom($room, $email));
     }

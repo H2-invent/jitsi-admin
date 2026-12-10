@@ -30,8 +30,8 @@ class ServersController extends JitsiAdminController
     {
         $originalKeycloakGroups = new ArrayCollection();
 
-        if ($request->get('id')) {
-            $server = $this->doctrine->getRepository(Server::class)->findOneBy(['id' => $request->get('id')]);
+        if ($request->query->get('id')) {
+            $server = $this->doctrine->getRepository(Server::class)->findOneBy(['id' => $request->query->get('id')]);
 
             foreach ($server->getkeycloakGroups() as $keycloakGroup) {
                 $originalKeycloakGroups->add($keycloakGroup);
@@ -91,7 +91,7 @@ class ServersController extends JitsiAdminController
         TranslatorInterface $translator,
         LicenseService      $licenseService
     ): Response {
-        $server = $this->doctrine->getRepository(Server::class)->findOneBy(['id' => $request->get('id')]);
+        $server = $this->doctrine->getRepository(Server::class)->findOneBy(['id' => $request->query->get('id')]);
         if ($server->getAdministrator() !== $this->getUser()) {
             $this->addFlash('danger', $translator->trans('Keine Berechtigung'));
             return $this->redirectToRoute('dashboard');
@@ -139,7 +139,7 @@ class ServersController extends JitsiAdminController
                                 UserCreatorService  $userCreatorService
     ): Response {
         $newMember = [];
-        $server    = $this->doctrine->getRepository(Server::class)->findOneBy(['id' => $request->get('id')]);
+        $server    = $this->doctrine->getRepository(Server::class)->findOneBy(['id' => $request->query->get('id')]);
         if ($server->getAdministrator() !== $this->getUser()) {
             $this->addFlash('danger', $translator->trans('Keine Berechtigung'));
             return $this->redirectToRoute('dashboard');
@@ -176,8 +176,8 @@ class ServersController extends JitsiAdminController
     #[\Symfony\Component\Routing\Attribute\Route(path: '/server/user/remove', name: 'server_user_remove')]
     public function serverUserRemove(Request $request, TranslatorInterface $translator): Response
     {
-        $server = $this->doctrine->getRepository(Server::class)->findOneBy(['id' => $request->get('id')]);
-        $user   = $this->doctrine->getRepository(User::class)->findOneBy(['id' => $request->get('user')]);
+        $server = $this->doctrine->getRepository(Server::class)->findOneBy(['id' => $request->query->get('id')]);
+        $user   = $this->doctrine->getRepository(User::class)->findOneBy(['id' => $request->query->get('user')]);
         $snack  = $translator->trans('Keine Berechtigung');
 
         if ($server->getAdministrator() === $this->getUser() || $user === $this->getUser()) {
@@ -195,7 +195,7 @@ class ServersController extends JitsiAdminController
     #[\Symfony\Component\Routing\Attribute\Route(path: '/server/delete', name: 'server_delete')]
     public function serverDelete(Request $request, TranslatorInterface $translator, ServerService $serverService): Response
     {
-        $server = $this->doctrine->getRepository(Server::class)->findOneBy(['id' => $request->get('id')]);
+        $server = $this->doctrine->getRepository(Server::class)->findOneBy(['id' => $request->query->get('id')]);
         $snack  = $translator->trans('Keine Berechtigung');
 
         if ($server->getAdministrator() === $this->getUser()) {
@@ -221,7 +221,7 @@ class ServersController extends JitsiAdminController
     {
         $color  = 'success';
         $snack  = $translator->trans('SMTP Einstellungen korrekt. Sie sollten in Kürze eine Email erhalten');
-        $server = $this->doctrine->getRepository(Server::class)->find($request->get('id'));
+        $server = $this->doctrine->getRepository(Server::class)->find($request->query->get('id'));
 
         if (!$server || $server->getAdministrator() != $this->getUser()) {
             $color = 'danger';

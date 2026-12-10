@@ -27,9 +27,9 @@ class ApiMiddlewareController extends AbstractController
     #[Route(path: '/room-deleted', name: 'app_api_middleware_room-deleted', methods: ['POST'])]
     public function roomDeleted(Request $request): Response
     {
-        $host = $request->get('host');
-        $key = $request->get('key');
-        $jwt = $request->get('jwt');
+        $host = $request->request->getString('host') ?: null;
+        $key = $request->request->getString('key') ?: null;
+        $jwt = $request->request->getString('jwt') ?: null;
         if ($host === null || $key === null || $jwt === null) {
             return new JsonResponse(['error' => true, 'text' => 'Parameters missing'], Response::HTTP_BAD_REQUEST);
         }

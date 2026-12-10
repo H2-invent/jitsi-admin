@@ -15,7 +15,7 @@ class DownloadSummaryController extends JitsiAdminController
     #[\Symfony\Component\Routing\Attribute\Route('room/download/summary', name: 'app_download_summary')]
     public function index(Request $request, CreateSummaryService $createSummaryService): Response
     {
-        $room = $this->doctrine->getRepository(Rooms::class)->find($request->get('room'));
+        $room = $this->doctrine->getRepository(Rooms::class)->find($request->query->get('room'));
 
         if (!$room || !UtilsHelper::isAllowedToOrganizeRoom($this->getUser(), $room)) {
             throw new NotFoundHttpException('Room not found');

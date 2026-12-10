@@ -23,8 +23,8 @@ class AddressGroupController extends JitsiAdminController
         $title  = $translator->trans('Neue Kontaktgruppe erstellen');
         $isEdit = false;
 
-        if ($request->get('id')) {
-            $addressGroup = $this->doctrine->getRepository(AddressGroup::class)->findOneBy(['id' => $request->get('id')]);
+        if ($request->query->get('id')) {
+            $addressGroup = $this->doctrine->getRepository(AddressGroup::class)->findOneBy(['id' => $request->query->get('id')]);
             if ($addressGroup->getLeader() !== $this->getUser()) {
                 throw new NotFoundHttpException($translator->trans('Nicht gefunden'));
             }
@@ -71,8 +71,8 @@ class AddressGroupController extends JitsiAdminController
         $addressGroup->setLeader($this->getUser());
         $isEdit = false;
 
-        if ($request->get('id')) {
-            $addressGroup = $this->doctrine->getRepository(AddressGroup::class)->findOneBy(['id' => $request->get('id')]);
+        if ($request->query->get('id')) {
+            $addressGroup = $this->doctrine->getRepository(AddressGroup::class)->findOneBy(['id' => $request->query->get('id')]);
             if ($addressGroup->getLeader() !== $this->getUser()) {
                 return new JsonResponse(['error' => $translator->trans('Nicht gefunden')], Response::HTTP_NOT_FOUND);
             }
@@ -109,7 +109,7 @@ class AddressGroupController extends JitsiAdminController
     #[\Symfony\Component\Routing\Attribute\Route(path: 'room/address/group/remove', name: 'address_group_remove')]
     public function remove(Request $request, TranslatorInterface $translator): Response
     {
-        $addressGroup = $this->doctrine->getRepository(AddressGroup::class)->findOneBy(['id' => $request->get('id')]);
+        $addressGroup = $this->doctrine->getRepository(AddressGroup::class)->findOneBy(['id' => $request->query->get('id')]);
         if (!$addressGroup || $addressGroup->getLeader() != $this->getUser()) {
             throw new NotFoundHttpException($translator->trans('Nicht gefunden'));
         }
@@ -125,7 +125,7 @@ class AddressGroupController extends JitsiAdminController
     #[\Symfony\Component\Routing\Attribute\Route(path: 'room/address/group/remove-ajax', name: 'address_group_remove_ajax', methods: ['POST'])]
     public function removeAjax(Request $request, TranslatorInterface $translator): Response
     {
-        $addressGroup = $this->doctrine->getRepository(AddressGroup::class)->findOneBy(['id' => $request->get('id')]);
+        $addressGroup = $this->doctrine->getRepository(AddressGroup::class)->findOneBy(['id' => $request->query->get('id')]);
         if (!$addressGroup || $addressGroup->getLeader() != $this->getUser()) {
             return new JsonResponse(['error' => $translator->trans('Nicht gefunden')], Response::HTTP_NOT_FOUND);
         }

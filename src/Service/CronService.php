@@ -26,8 +26,8 @@ class CronService
     {
         $message = false;
 
-        if ($request->get('token') !== $this->parameterBag->get('cronToken')) {
-            $message = ['error' => true, 'hinweis' => 'Token fehlerhaft', 'token' => $request->get('token'), 'ip' => $request->getClientIp()];
+        if ($request->query->get('token') !== $this->parameterBag->get('cronToken')) {
+            $message = ['error' => true, 'hinweis' => 'Token fehlerhaft', 'token' => $request->query->get('token'), 'ip' => $request->getClientIp()];
             $this->logger->error($message['hinweis'], $message);
         }
 

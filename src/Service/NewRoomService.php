@@ -41,7 +41,7 @@ class NewRoomService
     {
         $servers = $this->serverUserManagment->getServersFromUser($myUser);
 
-        $id   = $request->get('id') ?? null;
+        $id   = $request->query->get('id') ?? null;
         $edit = ($id !== null);
 
         if ($edit) {
@@ -79,8 +79,8 @@ class NewRoomService
         }
 
 
-        if ($request->get('serverfake')) {
-            $tmp = $this->serverRepository->find($request->get('serverfake'));
+        if ($request->query->get('serverfake')) {
+            $tmp = $this->serverRepository->find($request->query->get('serverfake'));
             if ($tmp) {
                 $room->setServer($tmp);
             }

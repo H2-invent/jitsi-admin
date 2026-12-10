@@ -14,7 +14,7 @@ class FavoriteController extends JitsiAdminController
     #[\Symfony\Component\Routing\Attribute\Route(path: '/room/favorite/toggle', name: 'room_favorite_toogle')]
     public function index(Request $request, TranslatorInterface $translator, FavoriteService $favoriteService): Response
     {
-        $room = $this->doctrine->getRepository(Rooms::class)->findOneBy(['uidReal' => $request->get('uid')]);
+        $room = $this->doctrine->getRepository(Rooms::class)->findOneBy(['uidReal' => $request->query->get('uid')]);
         $user = $this->getUser();
 
         if (in_array($user, $room->getUser()->toArray())) {

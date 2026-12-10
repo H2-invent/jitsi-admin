@@ -27,12 +27,12 @@ class SchedulerPublicCreatorController extends AbstractController
     #[\Symfony\Component\Routing\Attribute\Route('/', name: '')]
     public function index(Request $request): Response
     {
-        $room = $this->roomsRepository->findOneBy(['uid' => $request->get('room_id')]);
+        $room = $this->roomsRepository->findOneBy(['uid' => $request->query->get('room_id')]);
         if (!$room) {
             throw new NotFoundHttpException('Scheduler not found');
         }
 
-        $user = $this->userRepo->findOneBy(['uid' => $request->get('user_id')]);
+        $user = $this->userRepo->findOneBy(['uid' => $request->query->get('user_id')]);
         if (!$user) {
             throw new NotFoundHttpException('User not found');
         }
@@ -49,12 +49,12 @@ class SchedulerPublicCreatorController extends AbstractController
     #[\Symfony\Component\Routing\Attribute\Route('/add', name: '_add')]
     public function add(Request $request): Response
     {
-        $room = $this->roomsRepository->findOneBy(['uid' => $request->get('room_id')]);
+        $room = $this->roomsRepository->findOneBy(['uid' => $request->query->get('room_id')]);
         if (!$room) {
             throw new NotFoundHttpException('Scheduler not found');
         }
 
-        $user = $this->userRepo->findOneBy(['uid' => $request->get('user_id')]);
+        $user = $this->userRepo->findOneBy(['uid' => $request->query->get('user_id')]);
         if (!$user) {
             throw new NotFoundHttpException('User not found');
         }
@@ -68,7 +68,7 @@ class SchedulerPublicCreatorController extends AbstractController
             }
 
             $scheduleTime = new SchedulingTime();
-            $scheduleTime->setTime(new \DateTimeImmutable($request->get('date')));
+            $scheduleTime->setTime(new \DateTimeImmutable($request->query->get('date')));
             $scheduleTime->setScheduling($schedule);
             $scheduleTime->setCreatedFrom($user);
             $schedule->addSchedulingTime($scheduleTime);

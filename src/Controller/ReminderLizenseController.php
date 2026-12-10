@@ -18,8 +18,8 @@ class ReminderLizenseController extends JitsiAdminController
     #[\Symfony\Component\Routing\Attribute\Route(path: '/reminder/lizense', name: 'reminder_lizense')]
     public function index(LoggerInterface $logger, Request $request, MailerService $mailerService, ParameterBagInterface $parameterBag): Response
     {
-        if ($request->get('token') !== $parameterBag->get('cronToken')) {
-            $message = ['error' => true, 'hinweis' => 'Token fehlerhaft', 'token' => $request->get('token'), 'ip' => $request->getClientIp()];
+        if ($request->query->get('token') !== $parameterBag->get('cronToken')) {
+            $message = ['error' => true, 'hinweis' => 'Token fehlerhaft', 'token' => $request->query->get('token'), 'ip' => $request->getClientIp()];
             $logger->error($message['hinweis'], $message);
             return new JsonResponse($message);
         }

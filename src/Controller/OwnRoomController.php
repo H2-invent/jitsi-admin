@@ -80,8 +80,8 @@ class OwnRoomController extends JitsiAdminController
         if ($this->getUser()) {
             $session->remove('login_attempted'); // Zurücksetzen
             $data['name'] = $this->getUser()->getFirstName() . ' ' . $this->getUser()->getLastName();
-        } elseif ($request->get('name')) {
-            $data['name'] = base64_decode($request->get('name'));
+        } elseif ($request->query->get('name')) {
+            $data['name'] = base64_decode($request->query->get('name'));
         } else {
             if ($request->cookies->get('name')) {
                 $data['name'] = $request->cookies->get('name');
@@ -99,7 +99,7 @@ class OwnRoomController extends JitsiAdminController
         if ($form->isSubmitted() && $form->isValid() || $request->query->has('userName')) {
             $name = '';
             if ($request->query->has('userName')) {
-                $name = $request->get('userName');
+                $name = $request->query->get('userName');
             } else {
                 $data = $form->getData();
                 $name = $data['name'];
@@ -184,9 +184,9 @@ class OwnRoomController extends JitsiAdminController
     #[Route(path: '/mywaiting/waiting', name: 'room_waiting')]
     public function waiting(Request $request, StartMeetingService $startMeetingService): Response
     {
-        $room = $this->doctrine->getRepository(Rooms::class)->findOneBy(['uid' => $request->get('uid')]);
-        $name = $request->get('name');
-        $type = $request->get('type');
+        $room = $this->doctrine->getRepository(Rooms::class)->findOneBy(['uid' => $request->query->get('uid')]);
+        $name = $request->query->get('name');
+        $type = $request->query->get('type');
         $now  = new \DateTimeImmutable('now', new \DateTimeZone('utc'));
 
         if (($room->getStartUtc() < $now && $room->getEndDateUtc() > $now)) {

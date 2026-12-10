@@ -3,6 +3,7 @@
 namespace App\Controller\Api;
 
 use App\Helper\JitsiAdminController;
+use App\Helper\RequestParamHelper;
 use App\Service\LicenseService;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
@@ -15,7 +16,7 @@ class APILicenseController extends JitsiAdminController
     {
         return new JsonResponse(
             $licenseService->generateNewLicense(
-                $request->get('license')
+                RequestParamHelper::getString($request, 'license')
             )
         );
     }

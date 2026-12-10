@@ -36,14 +36,14 @@ class ConferenceMapperController extends JitsiAdminController
     {
         $this->logger->warning(
             'Deprecated: /api/v1/conferenceMapper was called. Use /api/v1/lobby/sip/open/{roomId} instead.',
-            ['confid' => $request->get('confid')]
+            ['confid' => $request->query->get('confid')]
         );
 
         return new JsonResponse(
             $this->conferenceMapperService->checkConference(
-                callerRoom: $this->doctrine->getRepository(CallerRoom::class)->findOneBy(['callerId' => $request->get('confid')]),
+                callerRoom: $this->doctrine->getRepository(CallerRoom::class)->findOneBy(['callerId' => $request->query->get('confid')]),
                 apiKey: $request->headers->get('Authorization'),
-                callerId: $request->get('callerid')
+                callerId: $request->query->get('callerid')
             )
         );
     }

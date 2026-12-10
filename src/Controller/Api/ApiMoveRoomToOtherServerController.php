@@ -26,7 +26,7 @@ final class ApiMoveRoomToOtherServerController extends AbstractController
     public function index(Request $request): Response
     {
         $apiKey = $this->bearerTokenAuthHelper->getBearerTokenFromRequest($request);
-        $room   = $this->roomsRepository->findOneBy(['uidReal' => $request->get('uid')]);
+        $room   = $this->roomsRepository->findOneBy(['uidReal' => $request->request->get('uid')]);
         if (!$room) {
             return new JsonResponse(['error' => true, 'message' => 'Room not found'], Response::HTTP_NOT_FOUND);
         }
@@ -34,7 +34,7 @@ final class ApiMoveRoomToOtherServerController extends AbstractController
             return new JsonResponse(['error' => true, 'message' => 'Access denied'], Response::HTTP_FORBIDDEN);
         }
 
-        $newServer = $this->serverRepository->findOneBy(['id' => $request->get('server'), 'apiKey' => $apiKey]);
+        $newServer = $this->serverRepository->findOneBy(['id' => $request->request->get('server'), 'apiKey' => $apiKey]);
         if (!$newServer) {
             return new JsonResponse(['error' => true, 'message' => 'New Server not found'], Response::HTTP_NOT_FOUND);
         }

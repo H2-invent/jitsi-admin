@@ -27,11 +27,11 @@ class StarController extends JitsiAdminController
     public function index(Request $request): Response
     {
         return $this->starService->createStar(
-            $request->get('server'),
-            $request->get('star'),
-            $request->get('comment'),
-            $request->get('browser'),
-            $request->get('os')
+            $request->query->get('server'),
+            $request->query->get('star'),
+            $request->query->get('comment'),
+            $request->query->get('browser'),
+            $request->query->get('os')
         );
     }
 }

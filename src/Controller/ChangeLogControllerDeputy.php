@@ -13,7 +13,7 @@ class ChangeLogControllerDeputy extends JitsiAdminController
     #[\Symfony\Component\Routing\Attribute\Route('room/change/log', name: 'app_change_log')]
     public function index(Request $request): Response
     {
-        $room = $this->doctrine->getRepository(Rooms::class)->find($request->get('room_id'));
+        $room = $this->doctrine->getRepository(Rooms::class)->find($request->query->get('room_id'));
         if ($room->getModerator() !== $this->getUser()) {
             throw new NotFoundHttpException('Not found');
         }

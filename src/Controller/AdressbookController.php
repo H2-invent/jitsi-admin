@@ -32,7 +32,7 @@ class AdressbookController extends JitsiAdminController
     #[\Symfony\Component\Routing\Attribute\Route(path: '/room/adressbook/remove', name: 'adressbook_remove_user')]
     public function index(Request $request): Response
     {
-        $user   = $this->doctrine->getRepository(User::class)->find($request->get('id'));
+        $user   = $this->doctrine->getRepository(User::class)->find($request->query->get('id'));
         $myUser = $this->getUser();
         $myUser->removeAddressbook($user);
         $this->adressbookFavoriteService->removeFavorite($myUser, $user);
@@ -47,7 +47,7 @@ class AdressbookController extends JitsiAdminController
     #[\Symfony\Component\Routing\Attribute\Route(path: '/room/adressbook/remove-ajax', name: 'adressbook_remove_user_ajax', methods: ['POST'])]
     public function removeAjax(Request $request, TranslatorInterface $translator): Response
     {
-        $user = $this->doctrine->getRepository(User::class)->find($request->get('id'));
+        $user = $this->doctrine->getRepository(User::class)->find($request->query->get('id'));
         if (!$user) {
             return new JsonResponse(['error' => $translator->trans('Nicht gefunden')], Response::HTTP_NOT_FOUND);
         }
@@ -66,7 +66,7 @@ class AdressbookController extends JitsiAdminController
     #[\Symfony\Component\Routing\Attribute\Route(path: '/room/adressbook/add-ajax', name: 'adressbook_add_user_ajax', methods: ['POST'])]
     public function addAjax(Request $request, TranslatorInterface $translator): Response
     {
-        $email = trim($request->get('email', ''));
+        $email = trim($request->request->getString('email'));
         if (!$email) {
             return new JsonResponse(['error' => $translator->trans('Bitte geben Sie eine E-Mail-Adresse ein.')], Response::HTTP_BAD_REQUEST);
         }
