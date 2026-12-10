@@ -130,7 +130,7 @@ class AdhocMeetingWebsocketService
     {
         return sprintf(
             '<a href="%s">%s</a>',
-            $this->urlGen->generate('room_join', ['room' => $room->getId(), 't' => 'b']),
+            $this->urlGen->generate('room_join', ['room' => $room->getId(), 'type' => 'b']),
             $this->translator->trans('Hier beitreten')
         );
     }
