@@ -10,6 +10,7 @@ use App\Service\Provisioner\ProvisionerStatus;
 use App\Service\TimeZoneService;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\ORM\Query\Expr\Join;
+use Doctrine\ORM\QueryBuilder;
 use Doctrine\Persistence\ManagerRegistry;
 
 /**
@@ -60,10 +61,9 @@ class RoomsRepository extends ServiceEntityRepository
         $now = new \DateTimeImmutable('now', $this->timeZoneService->getTimeZone($user));
         $now = $now->setTimezone(new \DateTimeZone('utc'));
         $qb  = $this->createQueryBuilder('r');
-        return $qb->innerJoin('r.user', 'user')
-            ->leftJoin('user.managerElement', 'managerelement')
-            ->leftJoin('managerelement.deputy', 'deputy')
-            ->leftJoin('r.roomstatuses', 'status', Join::WITH,
+        $this->addParticipantOrDeputyOfParticipantCondition($qb);
+
+        return $qb->leftJoin('r.roomstatuses', 'status', Join::WITH,
                 $qb->expr()->orX(
                     $qb->expr()->isNull('status.destroyed'),
                     'status.destroyed = false'
@@ -71,12 +71,6 @@ class RoomsRepository extends ServiceEntityRepository
             )
             ->leftJoin('status.roomStatusParticipants', 'participant', Join::WITH,
                 'participant.inRoom = true'
-            )
-            ->andWhere(
-                $qb->expr()->orX(
-                    'user = :user',
-                    'deputy = :user'
-                )
             )
             ->andWhere(
                 $qb->expr()->orX(
@@ -138,15 +132,7 @@ class RoomsRepository extends ServiceEntityRepository
             ->andWhere(
                 $qb->expr()->orX(
                     ':user MEMBER OF r.user',
-                    $qb->expr()->exists(
-                        $this->createQueryBuilder('r_dep')
-                            ->select('1')
-                            ->join('r_dep.moderator', 'm_dep')
-                            ->join('m_dep.managerElement', 'me_dep')
-                            ->join('me_dep.deputy', 'd_dep')
-                            ->where('r_dep = r')
-                            ->andWhere('d_dep = :user')
-                    )
+                    $qb->expr()->exists($this->deputyOfModeratorSubquery('r'))
                 )
             )
             ->andWhere('r.endDateUtc < :now')
@@ -182,16 +168,9 @@ class RoomsRepository extends ServiceEntityRepository
     public function findRoomsForUser(User $user): array
     {
         $qb  = $this->createQueryBuilder('r');
-        return $qb->innerJoin('r.user', 'user')
-            ->leftJoin('user.managerElement', 'managerelement')
-            ->leftJoin('managerelement.deputy', 'deputy')
-            ->andWhere(
-                $qb->expr()->orX(
-                    'user = :user',
-                    'deputy = :user'
-                )
-            )
-            ->andWhere($qb->expr()->orX($qb->expr()->isNull('r.scheduleMeeting'), 'r.scheduleMeeting = false'))
+        $this->addParticipantOrDeputyOfParticipantCondition($qb);
+
+        return $qb->andWhere($qb->expr()->orX($qb->expr()->isNull('r.scheduleMeeting'), 'r.scheduleMeeting = false'))
             ->andWhere($qb->expr()->orX($qb->expr()->isNull('r.persistantRoom'), 'r.persistantRoom = false'))
             ->setParameter('user', $user)
             ->orderBy('r.startUtc', 'ASC')
@@ -207,10 +186,9 @@ class RoomsRepository extends ServiceEntityRepository
         $now = new \DateTimeImmutable('now', $this->timeZoneService->getTimeZone($user));
         $now = $now->setTimezone(new \DateTimeZone('utc'));
         $qb  = $this->createQueryBuilder('r');
-        return $qb->innerJoin('r.user', 'user')
-            ->leftJoin('user.managerElement', 'managerelement')
-            ->leftJoin('managerelement.deputy', 'deputy')
-            ->leftJoin('r.roomstatuses', 'status', Join::WITH,
+        $this->addParticipantOrDeputyOfParticipantCondition($qb);
+
+        return $qb->leftJoin('r.roomstatuses', 'status', Join::WITH,
                 $qb->expr()->orX(
                     $qb->expr()->isNull('status.destroyed'),
                     'status.destroyed = false'
@@ -218,12 +196,6 @@ class RoomsRepository extends ServiceEntityRepository
             )
             ->leftJoin('status.roomStatusParticipants', 'participant', Join::WITH,
                 'participant.inRoom = true'
-            )
-            ->andWhere(
-                $qb->expr()->orX(
-                    'user = :user',
-                    'deputy = :user'
-                )
             )
             ->andWhere(
                 $qb->expr()->orX(
@@ -263,10 +235,9 @@ class RoomsRepository extends ServiceEntityRepository
         $midnight = $midnight->setTime(23, 59, 59);
         $qb       = $this->createQueryBuilder('r');
 
+        $this->addParticipantOrDeputyOfParticipantCondition($qb);
+
         return $qb
-            ->innerJoin('r.user', 'user')
-            ->leftJoin('user.managerElement', 'managerelement')
-            ->leftJoin('managerelement.deputy', 'deputy')
             ->leftJoin('r.roomstatuses', 'status', Join::WITH,
                 $qb->expr()->orX(
                     $qb->expr()->isNull('status.destroyed'),
@@ -275,12 +246,6 @@ class RoomsRepository extends ServiceEntityRepository
             )
             ->leftJoin('status.roomStatusParticipants', 'participant', Join::WITH,
                 'participant.inRoom = true'
-            )
-            ->andWhere(
-                $qb->expr()->orX(
-                    'user = :user',
-                    'deputy = :user'
-                )
             )
             ->andWhere(
                 $qb->expr()->orX(
@@ -318,20 +283,8 @@ class RoomsRepository extends ServiceEntityRepository
     public function getMyScheduledRooms(User $user): array
     {
         $qb = $this->createQueryBuilder('rooms');
-        $qb->innerJoin('rooms.user', 'user')
-            ->leftJoin('rooms.moderator', 'moderator')
-            ->leftJoin('moderator.managerElement', 'managerelement')
-            ->leftJoin('managerelement.deputy', 'deputy')
-            ->andWhere(
-                $qb->expr()->orX(
-                    'user = :user',
-                    $qb->expr()->andX(
-                        'deputy = :user',
-                        'rooms.creator != rooms.moderator'
-                    )
-                )
-            )
-            ->setParameter('user', $user)
+        $this->addDeputyManagedRoomsCondition($qb, 'rooms');
+        $qb->setParameter('user', $user)
             ->andWhere('rooms.scheduleMeeting = true');
         $query = $qb->getQuery();
 
@@ -344,20 +297,8 @@ class RoomsRepository extends ServiceEntityRepository
     public function getMyPersistantRooms(User $user, int|string $offset): array
     {
         $qb = $this->createQueryBuilder('rooms');
-        $qb->innerJoin('rooms.user', 'user')
-            ->leftJoin('rooms.moderator', 'moderator')
-            ->leftJoin('moderator.managerElement', 'managerelement')
-            ->leftJoin('managerelement.deputy', 'deputy')
-            ->andWhere(
-                $qb->expr()->orX(
-                    'user = :user',
-                    $qb->expr()->andX(
-                        'deputy = :user',
-                        'rooms.creator != rooms.moderator'
-                    )
-                )
-            )
-            ->setParameter('user', $user)
+        $this->addDeputyManagedRoomsCondition($qb, 'rooms');
+        $qb->setParameter('user', $user)
             ->andWhere('rooms.persistantRoom = true')
             ->orderBy('rooms.id', 'ASC')
             ->setMaxResults($this->amountperLayz)
@@ -438,15 +379,7 @@ class RoomsRepository extends ServiceEntityRepository
                 $qb->expr()->orX(
                     ':user MEMBER OF r.user',
                     $qb->expr()->andX(
-                        $qb->expr()->exists(
-                            $this->createQueryBuilder('r_dep')
-                                ->select('1')
-                                ->join('r_dep.moderator', 'm_dep')
-                                ->join('m_dep.managerElement', 'me_dep')
-                                ->join('me_dep.deputy', 'd_dep')
-                                ->where('r_dep = r')
-                                ->andWhere('d_dep = :user')
-                        ),
+                        $qb->expr()->exists($this->deputyOfModeratorSubquery('r')),
                         $qb->expr()->orX(
                             'r.creator != r.moderator',
                             $qb->expr()->andX(
@@ -748,5 +681,60 @@ class RoomsRepository extends ServiceEntityRepository
             ->getQuery()
             ->getResult()
         ;
+    }
+
+    /**
+     * Rooms where $user takes part himself or where a participant is one of the users he
+     * represents as deputy. Private rooms of the moderator are included, they are only
+     * rendered read-only for the deputy.
+     */
+    private function addParticipantOrDeputyOfParticipantCondition(QueryBuilder $qb): void
+    {
+        $qb->innerJoin('r.user', 'user')
+            ->leftJoin('user.managerElement', 'managerelement')
+            ->leftJoin('managerelement.deputy', 'deputy')
+            ->andWhere(
+                $qb->expr()->orX(
+                    'user = :user',
+                    'deputy = :user'
+                )
+            );
+    }
+
+    /**
+     * Rooms where $user takes part or that he may manage as deputy: his own ones and the ones
+     * another deputy created for his manager. Private rooms of the moderator stay excluded.
+     * Expects the root alias $roomAlias and sets no parameters.
+     */
+    private function addDeputyManagedRoomsCondition(QueryBuilder $qb, string $roomAlias): void
+    {
+        $qb->innerJoin($roomAlias . '.user', 'user')
+            ->leftJoin($roomAlias . '.moderator', 'moderator')
+            ->leftJoin('moderator.managerElement', 'managerelement')
+            ->leftJoin('managerelement.deputy', 'deputy')
+            ->andWhere(
+                $qb->expr()->orX(
+                    'user = :user',
+                    $qb->expr()->andX(
+                        'deputy = :user',
+                        $roomAlias . '.creator != ' . $roomAlias . '.moderator'
+                    )
+                )
+            );
+    }
+
+    /**
+     * Sub-query selecting 1 for every room whose moderator has $user as deputy, no matter who
+     * created the room. Expects the :user parameter to be set by the calling query.
+     */
+    private function deputyOfModeratorSubquery(string $roomAlias): QueryBuilder
+    {
+        return $this->createQueryBuilder('r_dep')
+            ->select('1')
+            ->join('r_dep.moderator', 'm_dep')
+            ->join('m_dep.managerElement', 'me_dep')
+            ->join('me_dep.deputy', 'd_dep')
+            ->where('r_dep = ' . $roomAlias)
+            ->andWhere('d_dep = :user');
     }
 }

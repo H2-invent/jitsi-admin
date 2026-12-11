@@ -630,9 +630,9 @@ class UtilsHelper
             return false;
         }
         if (
-            ($user === $room->getCreator() && $room->getModerator() && in_array($user, $room->getModerator()->getDeputy()->toArray())) ||
+            ($user === $room->getCreator() && self::isDeputyOf($user, $room->getModerator())) ||
             $user === $room->getModerator() ||
-            UtilsHelper::roomGeneratedByOtherDeputy($room, $user)
+            self::roomGeneratedByOtherDeputy($room, $user)
         ) {
             return true;
         }
@@ -644,7 +644,7 @@ class UtilsHelper
         if (
             $user === $rooms->getModerator() ||
             $rooms->getUser()->contains($user) ||
-            UtilsHelper::roomGeneratedByOtherDeputy($rooms, $user)
+            self::roomGeneratedByOtherDeputy($rooms, $user)
         ) {
             return false;
         }
@@ -654,14 +654,21 @@ class UtilsHelper
     public static function roomGeneratedByOtherDeputy(Rooms $rooms, User $user): bool
     {
         if (
-            $rooms->getCreator() !== $rooms->getModerator()
-            && $rooms->getModerator()
-            && in_array($user, $rooms->getModerator()->getDeputy()->toArray())
+            $rooms->getCreator() !== $rooms->getModerator() && self::isDeputyOf($user, $rooms->getModerator())
         ) {
             return true;
         }
 
         return false;
+    }
+
+    public static function isDeputyOf(User $user, ?User $manager): bool
+    {
+        if (!$manager) {
+            return false;
+        }
+
+        return in_array($user, $manager->getDeputy()->toArray());
     }
 
     public static function isAllowedToOrganizeLobby(?User $user, Rooms $room): bool
