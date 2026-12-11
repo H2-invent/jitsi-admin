@@ -170,6 +170,17 @@ class Rooms
     #[ORM\ManyToMany(targetEntity: User::class, mappedBy: 'favorites')]
     private Collection $favoriteUsers;
 
+    /**
+     * The deputies of the moderator that he opened this conference for. Without an entry here the
+     * default applies: only a room another deputy created is manageable by deputies.
+     *
+     * @var Collection<int, Deputy>
+     */
+    #[ORM\ManyToMany(targetEntity: Deputy::class)]
+    #[ORM\JoinTable(name: 'room_allowed_deputies')]
+    #[Ignore]
+    private Collection $allowedDeputies;
+
     #[ORM\Column(type: 'boolean', nullable: true)]
     private ?bool $lobby = null;
 
@@ -288,6 +299,7 @@ class Rooms
         $this->waitinglists       = new ArrayCollection();
         $this->prototypeUsers     = new ArrayCollection();
         $this->favoriteUsers      = new ArrayCollection();
+        $this->allowedDeputies    = new ArrayCollection();
         $this->lobbyWaitungUsers  = new ArrayCollection();
         $this->roomstatuses       = new ArrayCollection();
         $this->callerIds          = new ArrayCollection();
@@ -312,6 +324,7 @@ class Rooms
         $this->waitinglists       = new ArrayCollection();
         $this->prototypeUsers     = new ArrayCollection();
         $this->favoriteUsers      = new ArrayCollection();
+        $this->allowedDeputies    = new ArrayCollection($this->allowedDeputies->toArray());
         $this->lobbyWaitungUsers  = new ArrayCollection();
         $this->roomstatuses       = new ArrayCollection();
         $this->callerIds          = new ArrayCollection();
@@ -447,6 +460,30 @@ class Rooms
     public function removeUser(User $user): self
     {
         $this->user->removeElement($user);
+
+        return $this;
+    }
+
+    /**
+     * @return Collection<int, Deputy>
+     */
+    public function getAllowedDeputies(): Collection
+    {
+        return $this->allowedDeputies;
+    }
+
+    public function addAllowedDeputy(Deputy $allowedDeputy): self
+    {
+        if (!$this->allowedDeputies->contains($allowedDeputy)) {
+            $this->allowedDeputies[] = $allowedDeputy;
+        }
+
+        return $this;
+    }
+
+    public function removeAllowedDeputy(Deputy $allowedDeputy): self
+    {
+        $this->allowedDeputies->removeElement($allowedDeputy);
 
         return $this;
     }

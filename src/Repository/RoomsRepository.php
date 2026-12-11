@@ -382,6 +382,7 @@ class RoomsRepository extends ServiceEntityRepository
                         $qb->expr()->exists($this->deputyOfModeratorSubquery('r')),
                         $qb->expr()->orX(
                             'r.creator != r.moderator',
+                            $qb->expr()->exists($this->openedForDeputySubquery('r')),
                             $qb->expr()->andX(
                                 $qb->expr()->orX(
                                     $qb->expr()->isNull('r.persistantRoom'),
@@ -453,7 +454,8 @@ class RoomsRepository extends ServiceEntityRepository
 
     /**
      * Pre-loads the to-many collections that the dashboard templates access (participants,
-     * schedulings, uploaded recordings and the moderator's deputy list) so that touching
+     * schedulings, uploaded recordings, the moderator's deputy list and the deputies he opened the
+     * room for) so that touching
      * them afterwards (e.g. $room->getUser(), $room->schedulings[0]) does not trigger a
      * lazy-load query per room (the N+1 problem).
      *
@@ -545,6 +547,17 @@ class RoomsRepository extends ServiceEntityRepository
             ->leftJoin('r.moderator', 'm')
             ->leftJoin('m.managerElement', 'me')
             ->leftJoin('me.deputy', 'd')
+            ->where('r.id IN (:ids)')
+            ->setParameter('ids', $ids)
+            ->getQuery()
+            ->getResult();
+
+        // deputies the moderator opened the room for (allowedDeputies + deputy)
+        $em->createQueryBuilder()
+            ->select('r', 'ad', 'adu')
+            ->from(Rooms::class, 'r')
+            ->leftJoin('r.allowedDeputies', 'ad')
+            ->leftJoin('ad.deputy', 'adu')
             ->where('r.id IN (:ids)')
             ->setParameter('ids', $ids)
             ->getQuery()
@@ -702,8 +715,9 @@ class RoomsRepository extends ServiceEntityRepository
     }
 
     /**
-     * Rooms where $user takes part or that he may manage as deputy: his own ones and the ones
-     * another deputy created for his manager. Private rooms of the moderator stay excluded.
+     * Rooms where $user takes part or that he may manage as deputy: his own ones, the ones another
+     * deputy created for his manager and the ones the moderator opened for him. Private rooms of
+     * the moderator stay excluded unless they were opened.
      * Expects the root alias $roomAlias and sets no parameters.
      */
     private function addDeputyManagedRoomsCondition(QueryBuilder $qb, string $roomAlias): void
@@ -717,10 +731,27 @@ class RoomsRepository extends ServiceEntityRepository
                     'user = :user',
                     $qb->expr()->andX(
                         'deputy = :user',
-                        $roomAlias . '.creator != ' . $roomAlias . '.moderator'
+                        $qb->expr()->orX(
+                            $roomAlias . '.creator != ' . $roomAlias . '.moderator',
+                            $qb->expr()->exists($this->openedForDeputySubquery($roomAlias))
+                        )
                     )
                 )
             );
+    }
+
+    /**
+     * Sub-query selecting 1 for every room the moderator opened for $user as deputy.
+     * Expects the :user parameter to be set by the calling query.
+     */
+    private function openedForDeputySubquery(string $roomAlias): QueryBuilder
+    {
+        return $this->createQueryBuilder('r_open')
+            ->select('1')
+            ->join('r_open.allowedDeputies', 'allowedDeputy')
+            ->join('allowedDeputy.deputy', 'allowedDeputyUser')
+            ->where('r_open = ' . $roomAlias)
+            ->andWhere('allowedDeputyUser = :user');
     }
 
     /**

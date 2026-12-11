@@ -215,6 +215,75 @@ class UtilsHelperTest extends KernelTestCase
         self::assertTrue(UtilsHelper::isRoomReadOnly($room, $moderator), 'Without a moderator nobody is the organizer');
     }
 
+    public function testOpenRoomGrantsTheDeputyTheRightsOfACreator(): void
+    {
+        $manager = new User();
+        $manager->setFirstName('manager');
+        $deputy = new User();
+        $deputy->setFirstName('deputy');
+        $otherDeputy = new User();
+        $otherDeputy->setFirstName('otherDeputy');
+        $stranger = new User();
+        $stranger->setFirstName('stranger');
+
+        $depElement = $this->addDeputyRelation($manager, $deputy);
+        $this->addDeputyRelation($manager, $otherDeputy);
+
+        $room = new Rooms();
+        $room->setModerator($manager)
+            ->setCreator($manager); //private conference of the manager
+
+        self::assertFalse(UtilsHelper::isRoomOpenForDeputy($room, $deputy));
+        self::assertFalse(UtilsHelper::isAllowedToOrganizeRoom($deputy, $room));
+        self::assertTrue(UtilsHelper::isRoomReadOnly($room, $deputy));
+
+        $room->addAllowedDeputy($depElement);
+
+        self::assertTrue(UtilsHelper::isRoomOpenForDeputy($room, $deputy));
+        self::assertTrue(UtilsHelper::isAllowedToOrganizeRoom($deputy, $room));
+        self::assertFalse(UtilsHelper::isRoomReadOnly($room, $deputy));
+        self::assertTrue(UtilsHelper::isAllowedToOrganizeRoom($manager, $room), 'The moderator keeps his rights');
+
+        self::assertFalse(UtilsHelper::isRoomOpenForDeputy($room, $otherDeputy), 'Only the released deputy gains the rights');
+        self::assertFalse(UtilsHelper::isAllowedToOrganizeRoom($otherDeputy, $room));
+        self::assertTrue(UtilsHelper::isRoomReadOnly($room, $otherDeputy));
+
+        self::assertFalse(UtilsHelper::isRoomOpenForDeputy($room, $stranger));
+        self::assertFalse(UtilsHelper::isAllowedToOrganizeRoom($stranger, $room));
+
+        $room->removeAllowedDeputy($depElement);
+
+        self::assertFalse(UtilsHelper::isAllowedToOrganizeRoom($deputy, $room), 'A revoked release takes the rights away again');
+        self::assertTrue(UtilsHelper::isRoomReadOnly($room, $deputy));
+    }
+
+    public function testOpenRoomDoesNotHelpUsersThatAreNoLongerDeputies(): void
+    {
+        $manager = new User();
+        $deputy = new User();
+        $depElement = $this->addDeputyRelation($manager, $deputy);
+
+        $room = new Rooms();
+        $room->setModerator($manager)
+            ->setCreator($manager);
+        $room->addAllowedDeputy($depElement);
+
+        $manager->removeManagerElement($depElement);
+        $deputy->removeDeputiesElement($depElement);
+
+        self::assertFalse(UtilsHelper::isRoomOpenForDeputy($room, $deputy), 'The release alone is not enough');
+        self::assertFalse(UtilsHelper::isAllowedToOrganizeRoom($deputy, $room));
+    }
+
+    public function testOpenRoomWithoutModeratorStaysClosed(): void
+    {
+        $deputy = new User();
+        $room = new Rooms();
+        $room->addAllowedDeputy(new Deputy());
+
+        self::assertFalse(UtilsHelper::isRoomOpenForDeputy($room, $deputy));
+    }
+
     private function addDeputyRelation(User $manager, User $deputy): Deputy
     {
         $depElement = new Deputy();

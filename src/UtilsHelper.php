@@ -632,7 +632,8 @@ class UtilsHelper
         if (
             ($user === $room->getCreator() && self::isDeputyOf($user, $room->getModerator())) ||
             $user === $room->getModerator() ||
-            self::roomGeneratedByOtherDeputy($room, $user)
+            self::roomGeneratedByOtherDeputy($room, $user) ||
+            self::isRoomOpenForDeputy($room, $user)
         ) {
             return true;
         }
@@ -644,7 +645,8 @@ class UtilsHelper
         if (
             $user === $rooms->getModerator() ||
             $rooms->getUser()->contains($user) ||
-            self::roomGeneratedByOtherDeputy($rooms, $user)
+            self::roomGeneratedByOtherDeputy($rooms, $user) ||
+            self::isRoomOpenForDeputy($rooms, $user)
         ) {
             return false;
         }
@@ -669,6 +671,27 @@ class UtilsHelper
         }
 
         return in_array($user, $manager->getDeputy()->toArray());
+    }
+
+    /**
+     * True when the moderator opened the room for this deputy of his, i.e. the room is manageable
+     * like one the deputy created himself.
+     */
+    public static function isRoomOpenForDeputy(Rooms $rooms, User $user): bool
+    {
+        if (!self::isDeputyOf($user, $rooms->getModerator())) {
+            return false;
+        }
+
+        $deputies = [];
+        foreach ($rooms->getAllowedDeputies() as $allowedDeputy) {
+            $deputy = $allowedDeputy->getDeputy();
+            if ($deputy !== null) {
+                $deputies[] = $deputy;
+            }
+        }
+
+        return in_array($user, $deputies);
     }
 
     public static function isAllowedToOrganizeLobby(?User $user, Rooms $room): bool

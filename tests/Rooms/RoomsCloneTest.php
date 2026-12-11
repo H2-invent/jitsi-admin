@@ -3,6 +3,7 @@
 namespace App\Tests\Rooms;
 
 use App\Entity\CallerRoom;
+use App\Entity\Deputy;
 use App\Entity\Rooms;
 use App\Entity\RoomsUser;
 use App\Entity\Scheduling;
@@ -101,5 +102,23 @@ class RoomsCloneTest extends TestCase
         self::assertNotNull($room->getCallerRoom());
         self::assertCount(1, $room->getSchedulings());
         self::assertCount(1, $room->getSubscribers());
+    }
+
+    public function testCloneKeepsTheReleasedDeputiesWithoutSharingTheCollection(): void
+    {
+        $room = new Rooms();
+        $deputyRelation = new Deputy();
+        $room->addAllowedDeputy($deputyRelation);
+
+        $clone = clone $room;
+
+        self::assertNotSame($room->getAllowedDeputies(), $clone->getAllowedDeputies());
+        self::assertCount(1, $clone->getAllowedDeputies(), 'A series occurrence keeps the released deputies');
+        self::assertSame($deputyRelation, $clone->getAllowedDeputies()->first());
+
+        $clone->removeAllowedDeputy($deputyRelation);
+
+        self::assertCount(0, $clone->getAllowedDeputies());
+        self::assertCount(1, $room->getAllowedDeputies(), 'The source room keeps its release');
     }
 }
