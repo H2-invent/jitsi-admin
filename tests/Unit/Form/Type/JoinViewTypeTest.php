@@ -1,0 +1,43 @@
+<?php
+
+namespace App\Tests\Unit\Form\Type;
+
+use App\Form\Type\JoinViewType;
+use App\Service\Theme\ThemeService;
+use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
+use Symfony\Component\Form\Extension\Core\Type\SubmitType;
+use Symfony\Component\Form\Extension\Core\Type\TextType;
+
+#[AllowMockObjectsWithoutExpectations]
+class JoinViewTypeTest extends FormTypeTestCase
+{
+    private function type(bool $allowBrowser): JoinViewType
+    {
+        $theme = $this->createMock(ThemeService::class);
+        $theme->method('getApplicationProperties')->willReturn($allowBrowser ? 1 : null);
+
+        return new JoinViewType($theme);
+    }
+
+    public function testBuildFormWithoutBrowserJoin(): void
+    {
+        $form = $this->factoryWithType($this->type(false))->create(JoinViewType::class, null);
+
+        self::assertTrue($form->has('uid'));
+        self::assertTrue($form->has('email'));
+        self::assertTrue($form->has('name'));
+        self::assertFalse($form->has('joinBrowser'));
+
+        self::assertSame(TextType::class, $this->innerTypeOf($form->get('uid')));
+        self::assertSame(TextType::class, $this->innerTypeOf($form->get('email')));
+        self::assertSame(TextType::class, $this->innerTypeOf($form->get('name')));
+    }
+
+    public function testBuildFormWithBrowserJoin(): void
+    {
+        $form = $this->factoryWithType($this->type(true))->create(JoinViewType::class, null);
+
+        self::assertTrue($form->has('joinBrowser'));
+        self::assertSame(SubmitType::class, $this->innerTypeOf($form->get('joinBrowser')));
+    }
+}
