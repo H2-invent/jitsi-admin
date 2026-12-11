@@ -41,7 +41,7 @@ class ParticipantController extends JitsiAdminController
     #[\Symfony\Component\Routing\Attribute\Route(path: '/room/participant/search', name: 'search_participant')]
     public function index(Request $request, ParticipantSearchService $participantSearchService, UserCreatorService $userCreatorService): Response
     {
-        $string = $request->get('search');
+        $string = $request->query->get('search');
         $string = strtolower($string);
 
         /** @var UserRepository $userRepository */
@@ -155,7 +155,7 @@ class ParticipantController extends JitsiAdminController
     #[\Symfony\Component\Routing\Attribute\Route(path: '/room/participant/past', name: 'room_past_user')]
     public function roompastUser(Request $request, ThemeService $themeService): Response
     {
-        $room = $this->managerRegistry->getRepository(Rooms::class)->findOneBy(['id' => $request->get('room')]);
+        $room = $this->managerRegistry->getRepository(Rooms::class)->findOneBy(['id' => $request->query->get('room')]);
         if (!UtilsHelper::isAllowedToOrganizeRoom($this->getUser(), $room) && $themeService->getApplicationProperties(
                 'LAF_SHOW_PARTICIPANTS_ON_PARTICIPANTS'
             ) === 0) {
@@ -171,8 +171,8 @@ class ParticipantController extends JitsiAdminController
     #[\Symfony\Component\Routing\Attribute\Route(path: '/room/participant/remove', name: 'room_user_remove')]
     public function roomUserRemove(Request $request, RoomAddService $roomAddService): Response
     {
-        $room = $this->doctrine->getRepository(Rooms::class)->findOneBy(['id' => $request->get('room')]);
-        $user = $this->doctrine->getRepository(User::class)->findOneBy(['id' => $request->get('user')]);
+        $room = $this->doctrine->getRepository(Rooms::class)->findOneBy(['id' => $request->query->get('room')]);
+        $user = $this->doctrine->getRepository(User::class)->findOneBy(['id' => $request->query->get('user')]);
         if ($user !== $this->getUser() && !UtilsHelper::isAllowedToOrganizeRoom($this->getUser(), $room)) {
             $this->addFlash('danger', 'Keine Berechtigung');
             return $this->redirectToRoute('dashboard');
@@ -187,7 +187,7 @@ class ParticipantController extends JitsiAdminController
     public function roomUserResend(Request $request, UserService $userService, RoomAddService $roomAddService): Response
     {
         $isAjax = $request->isXmlHttpRequest();
-        $room   = $this->doctrine->getRepository(Rooms::class)->findOneBy(['uidReal' => $request->get('room')]);
+        $room   = $this->doctrine->getRepository(Rooms::class)->findOneBy(['uidReal' => $request->query->get('room')]);
 
         if (!UtilsHelper::isAllowedToOrganizeRoom($this->getUser(), $room)) {
             if ($isAjax) {
@@ -197,7 +197,7 @@ class ParticipantController extends JitsiAdminController
             return $this->redirectToRoute('dashboard');
         }
 
-        $user = $this->doctrine->getRepository(User::class)->findOneBy(['id' => $request->get('user')]);
+        $user = $this->doctrine->getRepository(User::class)->findOneBy(['id' => $request->query->get('user')]);
         if (!in_array($room, $user->getRooms()->toArray())) {
             if ($isAjax) {
                 return new JsonResponse(['error' => true, 'toast' => true, 'message' => $this->translator->trans('Keine Berechtigung'), 'color' => 'danger']);

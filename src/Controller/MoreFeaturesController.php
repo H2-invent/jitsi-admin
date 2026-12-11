@@ -13,7 +13,7 @@ class MoreFeaturesController extends JitsiAdminController
     #[\Symfony\Component\Routing\Attribute\Route(path: '/room/features/more', name: 'more_features', methods: ['GET'])]
     public function index(Request $request): Response
     {
-        $server = $this->doctrine->getRepository(Server::class)->find($request->get('id'));
+        $server = $this->doctrine->getRepository(Server::class)->find($request->query->get('id'));
         return new JsonResponse([
             'feature' => [
                 'enableFeateureJwt' => $server->getFeatureEnableByJWT() ? true : false,

@@ -3,6 +3,7 @@
 namespace App\Controller\Api;
 
 use App\Helper\BearerTokenAuthHelper;
+use App\Helper\RequestParamHelper;
 use App\Repository\RoomsRepository;
 use App\Repository\ServerRepository;
 use App\Service\ServerService;
@@ -37,10 +38,10 @@ class ServerAPIController extends AbstractController
 
         $newServer = $this->serverService->cloneServerForAutoscaling(
             $server,
-            $request->get('url'),
-            $request->get('name'),
-            $request->get('app_id'),
-            $request->get('app_secret'),
+            RequestParamHelper::getString($request, 'url'),
+            RequestParamHelper::getString($request, 'name'),
+            RequestParamHelper::getString($request, 'app_id'),
+            RequestParamHelper::getString($request, 'app_secret'),
         );
 
         return new JsonResponse([
@@ -59,7 +60,7 @@ class ServerAPIController extends AbstractController
             return new JsonResponse(['error' => true, 'text' => 'No Server found']);
         }
 
-        $rooms   = $this->roomsRepository->findRoomsForRoomInGivenMinutes($server, (int)$request->get('minutes'));
+        $rooms   = $this->roomsRepository->findRoomsForRoomInGivenMinutes($server, (int)$request->query->get('minutes'));
         $roomIds = array_map(fn($room) => $room->getUidReal(), $rooms);
 
         return new JsonResponse([

@@ -18,6 +18,13 @@ framework:
     php_errors:
         log: true
         throw: false
+    property_info:
+        with_constructor_extractor: false
+
+when@dev:
+    framework:
+        profiler:
+            collect_serializer_data: true
 
 when@test:
     framework:

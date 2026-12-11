@@ -4,6 +4,7 @@ namespace App\Controller;
 
 use App\Entity\Server;
 use App\Entity\User;
+use App\Helper\RequestParamHelper;
 use App\Service\CreateHttpsUrl;
 use App\Service\PublicConference\PublicConferenceService;
 use App\Service\ServerUserManagment;
@@ -84,7 +85,7 @@ final class OutlookPluginController extends AbstractController
     #[Route('/createConference', name: 'createConference', methods: ['POST'])]
     public function createConference(Request $request): Response
     {
-        $serverID = $request->get('server_id');
+        $serverID = RequestParamHelper::getString($request, 'server_id');
         $server = $this->entityManager->getRepository(Server::class)->find($serverID);
         if (!$server) {
             return new JsonResponse(['error' => true, 'reason' => 'Server not found']);

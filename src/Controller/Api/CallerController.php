@@ -6,6 +6,7 @@ use App\Entity\CallerRoom;
 use App\Entity\CallerSession;
 use App\Entity\Server;
 use App\Helper\JitsiAdminController;
+use App\Helper\RequestParamHelper;
 use App\Service\Api\CheckAuthorizationService;
 use App\Service\Api\ConferenceMapperService;
 use App\Service\Caller\CallerFindRoomService;
@@ -90,18 +91,18 @@ class CallerController extends JitsiAdminController
         }
         $error = [];
         $pinRequired = !$this->callerRoomFromRoomId($roomId)?->getRoom()?->getTotalOpenRooms();
-        if ($pinRequired && !$request->get('pin')) {
+        if ($pinRequired && !RequestParamHelper::getString($request, 'pin')) {
             $error['error'] = 'MISSING_ARGUMENT';
             $error['argument'][] = 'pin';
         }
-        if (!$request->get('caller_id')) {
+        if (!RequestParamHelper::getString($request, 'caller_id')) {
             $error['error'] = 'MISSING_ARGUMENT';
             $error['argument'][] = 'caller_id';
         }
         if (sizeof($error) > 0) {
             return new JsonResponse($error, 404);
         }
-        $session = $this->callerPinService->createNewCallerSession($roomId, $request->get('pin') ?: null, $request->get('caller_id'), $request->get('is_video')?:false);
+        $session = $this->callerPinService->createNewCallerSession($roomId, RequestParamHelper::getString($request, 'pin') ?: null, RequestParamHelper::getString($request, 'caller_id'), RequestParamHelper::getBoolean($request, 'is_video'));
         if (!$session) {
             $res = [
                 'auth_ok' => false,
@@ -130,7 +131,7 @@ class CallerController extends JitsiAdminController
             $this->conferenceMapperService->checkConference(
                 callerRoom: $this->doctrine->getRepository(CallerRoom::class)->findOneBy(['callerId' => $roomId]),
                 apiKey: $request->headers->get('Authorization'),
-                callerId: $request->get('caller_id')
+                callerId: RequestParamHelper::getString($request, 'caller_id')
             )
         );
     }
@@ -138,12 +139,12 @@ class CallerController extends JitsiAdminController
     #[Route(path: '/api/v1/lobby/sip/session', name: 'caller_session', methods: ['GET'])]
     public function findSession(Request $request): Response
     {
-        $check = $this->authorize($request, $this->serverFromSessionId($request->get('session_id')));
+        $check = $this->authorize($request, $this->serverFromSessionId($request->query->get('session_id')));
         if ($check) {
             return $check;
         }
         $error = [];
-        if (!$request->get('session_id')) {
+        if (!$request->query->get('session_id')) {
             $error['error'] = 'MISSING_ARGUMENT';
             $error['argument'] = [];
             $error['argument'][] = 'session_id';
@@ -152,20 +153,20 @@ class CallerController extends JitsiAdminController
             return new JsonResponse($error, 404);
         }
 
-        $res = $this->callerSessionService->getSessionStatus($request->get('session_id'));
+        $res = $this->callerSessionService->getSessionStatus($request->query->get('session_id'));
         return new JsonResponse($res);
     }
 
     #[Route(path: '/api/v1/lobby/sip/session/left', name: 'caller_left', methods: ['GET'])]
     public function leftSession(Request $request): Response
     {
-        $check = $this->authorize($request, $this->serverFromSessionId($request->get('session_id')));
+        $check = $this->authorize($request, $this->serverFromSessionId($request->query->get('session_id')));
         if ($check) {
             return $check;
         }
 
         $error = [];
-        if (!$request->get('session_id')) {
+        if (!$request->query->get('session_id')) {
             $error['error'] = 'MISSING_ARGUMENT';
             $error['argument'] = [];
             $error['argument'][] = 'session_id';
@@ -174,7 +175,7 @@ class CallerController extends JitsiAdminController
             return new JsonResponse($error, 404);
         }
 
-        return new JsonResponse(['error' => $this->callerLeftService->callerLeft($request->get('session_id'))]);
+        return new JsonResponse(['error' => $this->callerLeftService->callerLeft($request->query->get('session_id'))]);
     }
 
     private function authorize(Request $request, ?Server $server): ?Response

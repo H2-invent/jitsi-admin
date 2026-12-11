@@ -72,7 +72,7 @@ class ScheduleController extends JitsiAdminController
         }
         $servers = $serverUserManagement->getServersFromUser($this->getUser());
 
-        $id      = $request->get('id') ?? null;
+        $id      = $request->query->get('id') ?? null;
         $edit    = ($id !== null);
         $snack   = $translator->trans('Terminplanung erfolgreich erstellt');
         $title   = $edit ? $translator->trans('Terminplanung bearbeiten') : $translator->trans('Neue Terminplanung erstellen');
@@ -250,7 +250,7 @@ class ScheduleController extends JitsiAdminController
             }
             $em           = $this->doctrine->getManager();
             $scheduleTime = new SchedulingTime();
-            $scheduleTime->setTime(new DateTimeImmutable($request->get('date')));
+            $scheduleTime->setTime(new DateTimeImmutable($request->request->getString('date')));
             $scheduleTime->setScheduling($schedule);
             $schedule->setCompletedEmailSent(false);
             $em->persist($schedule);
@@ -345,10 +345,10 @@ class ScheduleController extends JitsiAdminController
         SchedulingTimeUserRepository $schedulingTimeUserRepository,
         EntityManagerInterface       $em,
     ): Response {
-        $user         = $userRepository->find($request->get('user'));
-        $scheduleTime = $schedulingTimeRepository->find($request->get('time'));
+        $user         = $userRepository->find($request->request->get('user'));
+        $scheduleTime = $schedulingTimeRepository->find($request->request->get('time'));
         $room         = $scheduleTime->getScheduling()->getRoom();
-        $type         = $request->get('type');
+        $type         = $request->request->getInt('type');
 
         if (
             !in_array($user, $room->getUser()->toArray())

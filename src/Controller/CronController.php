@@ -19,15 +19,15 @@ class CronController extends JitsiAdminController
     #[\Symfony\Component\Routing\Attribute\Route(path: '/cron/remember', name: 'cron_remember')]
     public function updateCronAkademie(Request $request, LoggerInterface $logger, UserService $userService, ReminderService $reminderService): JsonResponse
     {
-        if ($request->get('token') !== $this->getParameter('cronToken')) {
-            $message = ['error' => true, 'hinweis' => 'Token fehlerhaft', 'token' => $request->get('token'), 'ip' => $request->getClientIp()];
+        if ($request->query->get('token') !== $this->getParameter('cronToken')) {
+            $message = ['error' => true, 'hinweis' => 'Token fehlerhaft', 'token' => $request->query->get('token'), 'ip' => $request->getClientIp()];
             $logger->error($message['hinweis'], $message);
             return new JsonResponse($message);
         }
 
         $filter = null;
-        if ($request->get('host_url')) {
-            $hostUrl = explode(',', $request->get('host_url'));
+        if ($request->query->get('host_url')) {
+            $hostUrl = explode(',', $request->query->get('host_url'));
             foreach ($hostUrl as $data) {
                 if ($data === 'null') {
                     $filter[] = null;
@@ -43,8 +43,8 @@ class CronController extends JitsiAdminController
     #[\Symfony\Component\Routing\Attribute\Route(path: '/cron/run', name: 'cron_run')]
     public function updateCronRun(Request $request, LoggerInterface $logger, KernelInterface $kernel): Response
     {
-        if ($request->get('token') !== $this->getParameter('cronToken')) {
-            $message = ['error' => true, 'hinweis' => 'Token fehlerhaft', 'token' => $request->get('token'), 'ip' => $request->getClientIp()];
+        if ($request->query->get('token') !== $this->getParameter('cronToken')) {
+            $message = ['error' => true, 'hinweis' => 'Token fehlerhaft', 'token' => $request->query->get('token'), 'ip' => $request->getClientIp()];
             $logger->error($message['hinweis'], $message);
             return new JsonResponse($message);
         }

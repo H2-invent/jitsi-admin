@@ -16,7 +16,7 @@ class DownloadParticipantsListController extends JitsiAdminController
     #[\Symfony\Component\Routing\Attribute\Route('room/download/participants/list', name: 'app_download_participants_list')]
     public function index(Request $request): Response
     {
-        $room = $this->doctrine->getRepository(Rooms::class)->find($request->get('room'));
+        $room = $this->doctrine->getRepository(Rooms::class)->find($request->query->get('room'));
         if (!$room || !UtilsHelper::isAllowedToOrganizeRoom($this->getUser(), $room)) {
             throw new NotFoundHttpException('Room not found');
         }

@@ -31,11 +31,11 @@ class StartController extends JitsiAdminController
     #[\Symfony\Component\Routing\Attribute\Route(path: '/room/checkCors', name: 'room_check_cors')]
     public function checkCorsRoom(Request $request): Response
     {
-        $redirectUrl = 'https://' . $request->get('url') . '/testRoom';
+        $redirectUrl = 'https://' . $request->query->get('url') . '/testRoom';
 
         return $this->render(
             'start/corsTest.html.twig',
-            ['serverUrl' => $request->get('url'), 'cors' => $request->get('cors'), 'redirectUrl' => $redirectUrl]
+            ['serverUrl' => $request->query->get('url'), 'cors' => $request->query->get('cors'), 'redirectUrl' => $redirectUrl]
         );
     }
 }

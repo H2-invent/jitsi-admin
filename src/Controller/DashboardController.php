@@ -102,12 +102,12 @@ class DashboardController extends JitsiAdminController
 
         $stopwatch = new Stopwatch();
         $start     = $stopwatch->start('dashboard');
-        if ($request->get('join_room') && $request->get('type')) {
+        if ($request->query->get('join_room') && $request->query->get('type')) {
             return $this->redirectToRoute(
                 'room_join',
                 [
-                    'room' => $request->get('join_room'),
-                    'type' => $request->get('type'),
+                    'room' => $request->query->get('join_room'),
+                    'type' => $request->query->get('type'),
                 ],
             );
         }
@@ -159,9 +159,9 @@ class DashboardController extends JitsiAdminController
         );
 
         $timer = $stopwatch->stop('dashboard');
-        if ($request->get('snack')) {
-            if ($request->get('color')) {
-                $this->addFlash($request->get('color'), $request->get('snack'));
+        if ($request->query->get('snack')) {
+            if ($request->query->get('color')) {
+                $this->addFlash($request->query->get('color'), $request->query->get('snack'));
             }
         }
 

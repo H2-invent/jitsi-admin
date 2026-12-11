@@ -41,7 +41,7 @@ class SipCallOutController extends JitsiAdminController
         }
 
         $falseEmails = [];
-        $user        = $this->roomAddService->createUserFromUserUid($request->get('uid'), $falseEmails);
+        $user        = $this->roomAddService->createUserFromUserUid($request->request->getString('uid'), $falseEmails);
         if ($user) {
             $this->roomAddService->addUserOnlytoOneRoom($user, $room);
 

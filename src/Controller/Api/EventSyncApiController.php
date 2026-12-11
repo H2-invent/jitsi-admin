@@ -19,7 +19,7 @@ class EventSyncApiController extends AbstractController
     #[\Symfony\Component\Routing\Attribute\Route('/', name: 'index')]
     public function index(Request $request): Response
     {
-        $room_uid = $request->get('room_uid');
+        $room_uid = $request->query->get('room_uid');
         return new JsonResponse($this->eventSyncApiService->getCallerSessionFromUid($room_uid));
     }
 }

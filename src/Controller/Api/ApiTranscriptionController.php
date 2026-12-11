@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Controller\Api;
 
 use App\Helper\BearerTokenAuthHelper;
+use App\Helper\RequestParamHelper;
 use App\Repository\RoomsRepository;
 use App\Service\Transcription\TranscriptionService;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -33,14 +34,14 @@ final class ApiTranscriptionController extends AbstractController
             return new JsonResponse(['error' => true, 'text' => 'No Bearer Token'], Response::HTTP_FORBIDDEN);
         }
 
-        $roomUid = $request->get('roomUid');
+        $roomUid = RequestParamHelper::getString($request, 'roomUid');
         $room    = $this->roomsRepository->findOneBy(['uidReal' => $roomUid]);
         if ($room === null) {
             return new JsonResponse(['error' => true, 'text' => 'Could not find room'], Response::HTTP_NOT_FOUND);
         }
 
-        $text = $request->get('transcription');
-        if ($text === null || (string)$text === '') {
+        $text = RequestParamHelper::getString($request, 'transcription');
+        if ($text === '') {
             return new JsonResponse(['error' => true, 'text' => 'No transcription transmitted'], Response::HTTP_BAD_REQUEST);
         }
 

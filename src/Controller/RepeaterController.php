@@ -38,7 +38,7 @@ class RepeaterController extends JitsiAdminController
     #[\Symfony\Component\Routing\Attribute\Route(path: '/room/repeater/new', name: 'repeater_new')]
     public function index(Request $request, RepeaterService $repeaterService): Response
     {
-        $room = $this->doctrine->getRepository(Rooms::class)->find($request->get('room'));
+        $room = $this->doctrine->getRepository(Rooms::class)->find($request->query->get('room'));
         if (!UtilsHelper::isAllowedToOrganizeRoom($this->getUser(), $room)) {
             throw new NotFoundHttpException('Not found');
         }
@@ -99,9 +99,11 @@ class RepeaterController extends JitsiAdminController
     }
 
     #[\Symfony\Component\Routing\Attribute\Route(path: '/room/repeater/edit/repeat', name: 'repeater_edit_repeater')]
-    public function editRepeater(Request $request, RepeaterService $repeaterService): Response
-    {
-        $repeater = $this->doctrine->getRepository(Repeat::class)->find($request->get('repeat'));
+    public function editRepeater(
+        Request               $request,
+        RepeaterService       $repeaterService
+    ): Response {
+        $repeater = $this->doctrine->getRepository(Repeat::class)->find($request->query->get('repeat'));
         $uid      = $repeater->getUid();
         if (!UtilsHelper::isAllowedToOrganizeRoom($this->getUser(), $repeater->getPrototyp())) {
             throw new NotFoundHttpException('Not found');
@@ -152,7 +154,7 @@ class RepeaterController extends JitsiAdminController
     #[\Symfony\Component\Routing\Attribute\Route(path: '/room/repeater/remove', name: 'repeater_remove')]
     public function removeRepeater(Request $request, RepeaterService $repeaterService, RemoveRoomService $removeRoomService): Response
     {
-        $repeater = $this->doctrine->getRepository(Repeat::class)->find($request->get('repeat'));
+        $repeater = $this->doctrine->getRepository(Repeat::class)->find($request->query->get('repeat'));
         if (!UtilsHelper::isAllowedToOrganizeRoom($this->getUser(), $repeater->getPrototyp())) {
             throw new NotFoundHttpException('Not found');
         }
@@ -190,12 +192,12 @@ class RepeaterController extends JitsiAdminController
         $extra   = null;
         $edit    = true;
         $servers = $serverUserManagment->getServersFromUser($this->getUser());
-        $room    = $this->doctrine->getRepository(Rooms::class)->find($request->get('id'));
+        $room    = $this->doctrine->getRepository(Rooms::class)->find($request->query->get('id'));
 
-        if ($request->get('type') === 'single') {
+        if ($request->query->get('type') === 'single') {
             $room->setRepeaterRemoved(true);
             $title = $this->translator->trans('Nur dieses Serienelement bearbeiten');
-        } elseif ($request->get('type') === 'all') {
+        } elseif ($request->query->get('type') === 'all') {
             $extra = $this->translator->trans('repeater.edit.warning');
             $room  = $room->getRepeater() !== null ? $room->getRepeater()->getPrototyp() : $room;
         }
@@ -206,11 +208,11 @@ class RepeaterController extends JitsiAdminController
 
         $option = [
             'server' => $servers,
-            'action' => $this->generateUrl('repeater_edit_room', ['type' => $request->get('type'), 'id' => $room->getId()]),
+            'action' => $this->generateUrl('repeater_edit_room', ['type' => $request->query->get('type'), 'id' => $room->getId()]),
             'isEdit' => true
         ];
 
-        if ($request->get('type') === 'all') {
+        if ($request->query->get('type') === 'all') {
             if (new \DateTimeImmutable() > $room->getStart()) {
                 $option['minDate'] = $room->getStart()->format('m/d/Y');
             }

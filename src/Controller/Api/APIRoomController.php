@@ -6,6 +6,7 @@ use App\Entity\Rooms;
 use App\Entity\Server;
 use App\Helper\BearerTokenAuthHelper;
 use App\Helper\JitsiAdminController;
+use App\Helper\RequestParamHelper;
 use App\Repository\ServerRepository;
 use App\Service\Api\KeycloakService;
 use App\Service\Api\RoomService;
@@ -42,15 +43,15 @@ class APIRoomController extends JitsiAdminController
         KeycloakService       $keycloakService
     ): Response {
         //we are looking for the user
-        $email = $request->get('email');
+        $email = $request->request->getString('email');
 
-        $user = $keycloakService->getUSer($email, $request->get('keycloakId'));
+        $user = $keycloakService->getUSer($email, $request->request->getString('keycloakId') ?: null);
         // if the user does not exist then we make a new one with the Email
         if (!$user) {
             $user = $userCreatorService->createUser($email, $email, '', '');
         }
 
-        $serverUrl = $request->get('server');
+        $serverUrl = $request->request->getString('server');
         $apiKey    = $this->bearerTokenAuthHelper->getBearerTokenFromRequest($request);
 
         /** @var ServerRepository $serverRepository */
@@ -61,9 +62,9 @@ class APIRoomController extends JitsiAdminController
         }
 
         //we create the start Datetime
-        $start    = new \DateTimeImmutable($request->get('start'));
-        $duration = $request->get('duration');
-        $name     = $request->get('name');
+        $start    = new \DateTimeImmutable($request->request->getString('start'));
+        $duration = (float) $request->request->get('duration');
+        $name     = $request->request->getString('name') ?: null;
         //we are looking for the server with the Email and the ServerUrl
 
         // If there is no server, then we take the default server which is accessabl for all jitsi admin users
@@ -80,7 +81,7 @@ class APIRoomController extends JitsiAdminController
     #[\Symfony\Component\Routing\Attribute\Route(path: '/api/v1/room', name: 'apiV1_roomDelete', methods: ['DELETE'])]
     public function removeRoom(Request $request, ParameterBagInterface $parameterBag, RoomService $roomService): Response
     {
-        $room = $this->doctrine->getRepository(Rooms::class)->findOneBy(['uidReal' => $request->get('uid')]);
+        $room = $this->doctrine->getRepository(Rooms::class)->findOneBy(['uidReal' => RequestParamHelper::getString($request, 'uid')]);
 
         if (!$room || $room->getModerator() === null) {
             return new JsonResponse(['error' => true, 'text' => 'Room not found ']);
@@ -96,19 +97,19 @@ class APIRoomController extends JitsiAdminController
     #[\Symfony\Component\Routing\Attribute\Route(path: '/api/v1/room', name: 'api_room_edit', methods: ['PUT'])]
     public function editRoom(LicenseService $licenseService, Request $request, ParameterBagInterface $parameterBag, RoomService $roomService): Response
     {
-        $room = $this->doctrine->getRepository(Rooms::class)->findOneBy(['uidReal' => $request->get('uid')]);
+        $room = $this->doctrine->getRepository(Rooms::class)->findOneBy(['uidReal' => RequestParamHelper::getString($request, 'uid')]);
 
         if (!$room || $room->getModerator() === null) {
             return new JsonResponse(['error' => true, 'text' => 'Room no found']);
         };
 
         //we create the start Datetime
-        $start    = new \DateTimeImmutable($request->get('start'));
-        $duration = $request->get('duration');
-        $name     = $request->get('name');
+        $start    = new \DateTimeImmutable($request->request->getString('start'));
+        $duration = (float) $request->request->get('duration');
+        $name     = $request->request->getString('name');
 
         // We are looking for the server with the Email and the ServerUrl
-        $serverUrl = $request->get('server');
+        $serverUrl = $request->request->getString('server');
         $apiKey    = $this->bearerTokenAuthHelper->getBearerTokenFromRequest($request);
 
         /** @var ServerRepository $serverRepository */
@@ -132,7 +133,7 @@ class APIRoomController extends JitsiAdminController
         RoomService           $roomService,
         KeycloakService       $keycloakService
     ): Response {
-        $user   = $keycloakService->getUSer($request->get('email'), $request->get('keycloakId'));
+        $user   = $keycloakService->getUSer($request->query->getString('email'), $request->query->getString('keycloakId') ?: null);
         $server = $serverUserManagment->getServersFromUser($user);
 
         $serv = [];

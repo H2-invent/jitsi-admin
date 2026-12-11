@@ -15,6 +15,7 @@ use App\Entity\Tag;
 use App\Service\Transcription\TranscriptionProvider;
 use Doctrine\ORM\EntityRepository;
 use Doctrine\ORM\QueryBuilder;
+use SortDirection;
 use Symfony\Bridge\Doctrine\Form\Type\EntityType;
 use Symfony\Component\Form\AbstractType;
 use Symfony\Component\Form\Extension\Core\Type\CheckboxType;
@@ -120,7 +121,7 @@ class EnterpriseType extends AbstractType
                     => $er->createQueryBuilder('t')
                     ->andWhere('t.disabled =:false')
                     ->setParameter(':false', false)
-                    ->orderBy('t.title', 'ASC'),
+                    ->orderBy('t.title', SortDirection::Ascending),
                 'choice_label'       => 'title',
                 'multiple'           => true,
                 'expanded'           => true,
