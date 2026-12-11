@@ -22,7 +22,7 @@ Vollständige Installationsanleitung: https://ddev.readthedocs.io/en/stable/user
 ddev setup
 ```
 
-Dieser einzelne Befehl installiert alle PHP-Abhängigkeiten (`composer install`) und Node.js-Abhängigkeiten (`npm install`) innerhalb des DDEV-Containers. Es gibt standardmäßig keinen `ddev setup`-Befehl — dieser wird durch die Projektkonfiguration in `.ddev/commands/web/setup` bereitgestellt.
+Dieser einzelne Befehl installiert alle PHP-Abhängigkeiten (`composer install`) und Node.js-Abhängigkeiten (`npm ci`) innerhalb des DDEV-Containers. Es gibt standardmäßig keinen `ddev setup`-Befehl — dieser wird durch die Projektkonfiguration in `.ddev/commands/web/setup` bereitgestellt.
 
 ## Schritt-für-Schritt-Einrichtung
 
@@ -36,7 +36,7 @@ ddev start
 ddev composer install
 
 # 3. Frontend-Abhängigkeiten installieren (Bootstrap, Font Awesome, Swiper, etc.)
-ddev npm install
+ddev npm ci
 
 # 4. Frontend-Assets mit Webpack Encore bauen
 ddev npm run build

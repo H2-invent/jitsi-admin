@@ -24,7 +24,7 @@ jobs:
         run: composer install
         
       - name: Install Node modules
-        run: npm install
+        run: npm ci
 
       - name: Build NPM Files
         run: npm run build
@@ -33,7 +33,7 @@ jobs:
         run: rm -r node_modules
 
       - name: Install Node modules for the Websocket
-        run: npm install
+        run: npm ci
         working-directory: nodejs/
 
       - uses: montudor/action-zip@v1
