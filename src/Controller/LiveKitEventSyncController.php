@@ -18,7 +18,6 @@ use Symfony\Contracts\HttpClient\HttpClientInterface;
 
 class LiveKitEventSyncController extends AbstractController
 {
-
     private readonly WebhookReceiver $webhookReceiver;
 
     public function __construct(
@@ -37,7 +36,6 @@ class LiveKitEventSyncController extends AbstractController
     public function index(Request $request): Response
     {
         $this->logger->debug('livekit', ['message' => 'receive new livekit event']);
-        $event   = null;
         $content = $request->getContent();
         $this->logger->debug('livekit content from request', ['content' => $content]);
 
@@ -48,10 +46,9 @@ class LiveKitEventSyncController extends AbstractController
         } catch (\Exception $exception) {
             $this->logger->error('livekit error', ['message' => $exception->getMessage()]);
             $this->logger->debug('livekit error', ['message' => 'Invalid event token found']);
-
             $array    = ['authorized' => false];
-            $response = new JsonResponse($array, \Symfony\Component\HttpFoundation\Response::HTTP_UNAUTHORIZED);
-            return $response;
+
+            return new JsonResponse($array, Response::HTTP_UNAUTHORIZED);
         }
 
         $this->logger->debug('livekit event token valid');
@@ -71,12 +68,13 @@ class LiveKitEventSyncController extends AbstractController
                 /** @var string $livekitBaseUrl */
                 $livekitBaseUrl = $this->parameterBag->get('LIVEKIT_BASE_URL');
                 $targetUrl      = $room->getServer()->getLivekitMiddlewareUrl() ?: $livekitBaseUrl;
-                $targetUrl      .= '/webhook/recieve';
+                $targetUrl      .= '/webhook/receive';
                 $this->logger->debug('livekit relay', ['target' => $targetUrl]);
 
                 $relayResponse = $this->httpClient->request('POST', $targetUrl, [
                     'headers' => [
-                        'Content-Type' => 'application/json',
+                        'Content-Type'  => 'application/webhook+json',
+                        'Authorization' => $request->headers->get('Authorization'),
                     ],
                     'body'    => $content,
                 ]);
@@ -97,9 +95,10 @@ class LiveKitEventSyncController extends AbstractController
 
         $res = ['error' => false];
         $this->logger->debug('livekit Event found', ['event' => $eventType]);
+
         switch ($eventType) {
             case 'room_finished':
-                $res        = $this->webhookService->roomDestroyed(
+                $res = $this->webhookService->roomDestroyed(
                     false,
                     null,
                     $roomSid,
@@ -151,7 +150,4 @@ class LiveKitEventSyncController extends AbstractController
 
         return new JsonResponse($res);
     }
-
 }
-
-;
