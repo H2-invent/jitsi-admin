@@ -7,7 +7,7 @@
 ## MutagenSync: true
 
 ddev console cache:clear
-ddev npm install
+ddev npm ci
 ddev npm run dev
 ddev console doctrine:migrations:migrate --no-interaction
 ddev kcctl import

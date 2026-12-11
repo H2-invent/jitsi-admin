@@ -1,0 +1,7 @@
+*
+!config/
+!tls_certificate
+!*.js
+!*.mjs
+!package.json
+!package-lock.json
