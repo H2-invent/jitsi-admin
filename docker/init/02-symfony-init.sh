@@ -10,5 +10,5 @@ if [ "${APP_RUN_INIT:-false}" = "true" ]; then
     echo "[i] Initializing Symfony..."
     php bin/console doc:mig:mig --no-interaction
     php bin/console app:setup:initial
-    php bin/console messenger:setup-transports
+    php bin/console app:amqp:setup-transports
 fi
