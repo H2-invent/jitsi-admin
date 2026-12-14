@@ -18,7 +18,7 @@ use Symfony\Component\Console\Style\SymfonyStyle;
 class AmqpSetupTransportsCommand extends Command
 {
     public function __construct(
-        #[Autowire(env: 'bool:MESSENGER_SETUP_TRANSPORTS')]
+        #[Autowire(param: 'app.amqp.setup_transports')]
         private readonly bool $enabled,
     ) {
         parent::__construct();
