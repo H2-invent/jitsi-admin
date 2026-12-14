@@ -17,6 +17,11 @@
     </div>
 
     <div class="textarea">
+        {# base.html.twig includes this modal on every page, but only the dashboard and the
+           addressbook fragment pass these two. Without this fallback the call buttons and the
+           "Neuer Kontakt" button will disappear if these are not passed. #}
+        {% if doAllowUserCreation is not defined %}{% set doAllowUserCreation = allowUserCreation() %}{% endif %}
+        {% if servers is not defined %}{% set servers = app.user ? getServer(app.user) : [] %}{% endif %}
         {% if doAllowUserCreation %}
             <a href="{{ path('adressbook_new_contact') }}" class="btn-outline-primary btn loadContent w-100 mb-2">{{ 'Neuer Kontakt'|trans }}</a>
         {% endif %}
