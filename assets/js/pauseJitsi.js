@@ -3,7 +3,6 @@
  *
  */
 
-import {api} from "./jitsiUtils";
 import {showPlayPause} from "./moderatorIframe";
 
 class jitsiController {

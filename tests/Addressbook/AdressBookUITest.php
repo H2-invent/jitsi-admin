@@ -92,6 +92,30 @@ class AdressBookUITest extends WebTestCase
         );
     }
 
+    /**
+     * base.html.twig includes the addressbook modal on every page, but only the dashboard and
+     * the addressbook fragment pass "servers" and "doAllowUserCreation". Rendering the partial
+     * without them must still produce the call buttons and the "Neuer Kontakt" button.
+     */
+    public function testAdressbookModalResolvesItsOwnContext(): void
+    {
+        $container = static::getContainer();
+        $userRepository = $container->get(UserRepository::class);
+        $viewer = $userRepository->findOneByUsername('test@local.de');
+
+        // The partial reads app.user; make it resolvable for a direct render.
+        $container->get('security.token_storage')->setToken(
+            new UsernamePasswordToken($viewer, 'main', $viewer->getRoles())
+        );
+
+        $crawler = new Crawler($container->get('twig')->render('addressbook/__addressBook.html.twig'));
+        $newContactUrl = $container->get(UrlGeneratorInterface::class)->generate('adressbook_new_contact');
+
+        self::assertGreaterThan(0, $crawler->filter('.adressbookline .icon i.fa-phone-volume')->count());
+        self::assertGreaterThan(0, $crawler->filter('a.adhocConfirm')->count());
+        self::assertEquals(1, $crawler->filter(sprintf('a[href="%s"]', $newContactUrl))->count());
+    }
+
     public function testSearchUser(): void
     {
         $client = static::createClient(['environment' => 'test']);

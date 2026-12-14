@@ -386,4 +386,47 @@ describe("WebSocket Cluster (Active/Active)", function () {
       user.close();
     });
   });
+
+  describe("Presence status claim of later sockets", function () {
+    it("should not let a stale status claim overwrite the live status", async function () {
+      const { getPresenceForUserId } = await import("../login.mjs");
+
+      const live = connectTo(PORT_A, { sub: "stale-claim-user", status: 1 });
+      await once(live, "sendUserStatus");
+      expect((await getPresenceForUserId("stale-claim-user")).status).to.equal("online");
+
+      // A tab (or the extension) rendered while the account was still marked offline carries
+      // status 0 in its token. Connecting it — here on the other instance — must not write that
+      // claim over the status the running session already has in Redis.
+      const stale = connectTo(PORT_B, { sub: "stale-claim-user", status: 0 });
+      await once(stale, "sendUserStatus");
+
+      expect((await getPresenceForUserId("stale-claim-user")).status).to.equal("online");
+      expect(JSON.parse(await redisClient.hGet("users", "stale-claim-user")).status).to.equal("online");
+
+      stale.close();
+      live.close();
+    });
+
+    it("should recover an online session whose stored status is still offline", async function () {
+      const { getPresenceForUserId } = await import("../login.mjs");
+
+      // A tab that connected long ago and is still open: the entry says offline while the socket
+      // keeps it alive, which is how a stale logout value used to stick permanently.
+      const oldTab = connectTo(PORT_A, { sub: "recover-user", status: 0 });
+      await once(oldTab, "sendUserStatus");
+      expect((await getPresenceForUserId("recover-user")).status).to.equal("offline");
+
+      // A fresh page load after logging in claims online; that must win over the stuck entry.
+      const freshTab = connectTo(PORT_A, { sub: "recover-user", status: 1 });
+      const ownStatus = await once(freshTab, "sendUserStatus");
+      expect(ownStatus).to.equal("online");
+
+      expect((await getPresenceForUserId("recover-user")).status).to.equal("online");
+      expect(JSON.parse(await redisClient.hGet("users", "recover-user")).status).to.equal("online");
+
+      freshTab.close();
+      oldTab.close();
+    });
+  });
 });

@@ -33,9 +33,9 @@ Encore
     .addEntry('onlyClosablePage', './assets/js/onlyClosablePage.js')
     .addLoader({
         test: /\.mp3$/,
-        loader: 'file-loader',
-        options: {
-            name: 'static/media/[name].[hash:8].[ext]'
+        type: 'asset/resource',
+        generator: {
+            filename: 'static/media/[name].[contenthash:8][ext]'
         }
     })
 
@@ -60,7 +60,18 @@ Encore
 
 
     // allow sass/scss files to be processed
-    .enableSassLoader()
+    // the modern API resolves "~package" imports through the webpack resolver
+    // since sass-loader 14.2, so no custom importer is needed
+    .enableSassLoader((options) => {
+        options.api = 'modern-compiler';
+        options.sassOptions = {
+            ...options.sassOptions,
+            style: 'expanded',
+            sourceMapIncludeSources: true,
+            silenceDeprecations: ['import'],
+            quietDeps: true,
+        };
+    })
 
     // allow legacy applications to use $/jQuery as a global variable
     .autoProvidejQuery()
