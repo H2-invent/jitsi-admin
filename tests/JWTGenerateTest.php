@@ -30,6 +30,16 @@ final class JWTGenerateTest extends TestCase
     private const APP_ID = 'test-app-id';
     private const APP_SECRET = 'test-app-secret-at-the-very-minimum-32-bytes';
     private const JWT_LIFETIME_IN_SEC = 3600;
+    private const THEME_COLORS = [
+        'primaryColor' => '#3cb39f',
+        'primaryTextColor' => '#ffffff',
+        'secondaryColor' => '#6788a6',
+        'secondaryTextColor' => '#ffffff',
+        'colorButton' => '#3cb39f',
+        'colorButtonText' => '#ffffff',
+        'colorButtonHover' => '#3cb39f',
+        'colorButtonActive' => '#3cb39f',
+    ];
 
     private ThemeService&MockObject $themeService;
     private RoomService $roomService;
@@ -76,12 +86,12 @@ final class JWTGenerateTest extends TestCase
         [$room, $server] = $this->createRoomAndServer();
 
         $this->themeService
-            ->expects(self::exactly(2))
+            ->expects(self::exactly(10))
             ->method('getThemeProperty')
-            ->willReturnMap([
+            ->willReturnMap(array_merge([
                 ['isMicrophoneEnabled', 'true'],
                 ['isCameraEnabled', 'false'],
-            ]);
+            ], $this->themeColorsMap()));
 
         $payload = $this->roomService->genereateJwtPayload(
             'Ada Lovelace',
@@ -98,12 +108,12 @@ final class JWTGenerateTest extends TestCase
         [$room, $server] = $this->createRoomAndServer();
 
         $this->themeService
-            ->expects(self::exactly(0))
+            ->expects(self::exactly(8))
             ->method('getThemeProperty')
-            ->willReturnMap([
+            ->willReturnMap(array_merge([
                 ['isMicrophoneEnabled', 'false'],
                 ['isCameraEnabled', 'true'],
-            ]);
+            ], $this->themeColorsMap()));
 
         $payload = $this->roomService->genereateJwtPayload(
             'Ada Lovelace',
@@ -121,9 +131,9 @@ final class JWTGenerateTest extends TestCase
         [$room, $server] = $this->createRoomAndServer();
 
         $this->themeService
-            ->expects(self::exactly(2))
+            ->expects(self::exactly(10))
             ->method('getThemeProperty')
-            ->willReturn(null);
+            ->willReturnMap($this->themeColorsMap());
 
         $payload = $this->roomService->genereateJwtPayload(
             'Ada Lovelace',
@@ -142,8 +152,9 @@ final class JWTGenerateTest extends TestCase
         [$room, $server] = $this->createRoomAndServer();
 
         $this->themeService
-            ->expects(self::never())
-            ->method('getThemeProperty');
+            ->expects(self::exactly(8))
+            ->method('getThemeProperty')
+            ->willReturnMap($this->themeColorsMap());
 
         $payload = $this->roomService->genereateJwtPayload(
             'Ada Lovelace',
@@ -172,12 +183,12 @@ final class JWTGenerateTest extends TestCase
         [$room] = $this->createRoomAndServer();
 
         $this->themeService
-            ->expects(self::exactly(2))
+            ->expects(self::exactly(10))
             ->method('getThemeProperty')
-            ->willReturnMap([
+            ->willReturnMap(array_merge([
                 ['isMicrophoneEnabled', 'true'],
                 ['isCameraEnabled', 'false'],
-            ]);
+            ], $this->themeColorsMap()));
 
         $jwt = $this->roomService->generateJwt(
             $room,
@@ -258,7 +269,21 @@ final class JWTGenerateTest extends TestCase
             'lobbyModerator' => false,
             'theme' => [
                 'colorScheme' => 'dark',
+                'colors' => self::THEME_COLORS,
             ],
         ];
+    }
+
+    /**
+     * @return list<array{string,string}>
+     */
+    private function themeColorsMap(): array
+    {
+        $map = [];
+        foreach (self::THEME_COLORS as $name => $value) {
+            $map[] = [$name, $value];
+        }
+
+        return $map;
     }
 }
