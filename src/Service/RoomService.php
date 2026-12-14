@@ -368,14 +368,14 @@ class RoomService
         $payload['theme'] = [
             'colorScheme' => $this->userPreferences->getColorScheme(),
             'colors' => [
-                'primaryColor' => $this->themeService->getThemeColor('primaryColor'),
-                'primaryTextColor' => $this->themeService->getThemeColor('primaryTextColor'),
-                'secondaryColor' => $this->themeService->getThemeColor('secondaryColor'),
-                'secondaryTextColor' => $this->themeService->getThemeColor('secondaryTextColor'),
-                'colorButton' => $this->themeService->getThemeColor('colorButton'),
-                'colorButtonText' => $this->themeService->getThemeColor('colorButtonText'),
-                'colorButtonHover' => $this->themeService->getThemeColor('colorButtonHover'),
-                'colorButtonActive' => $this->themeService->getThemeColor('colorButtonActive'),
+                'primaryColor' => $this->themeService->getThemeProperty('primaryColor'),
+                'primaryTextColor' => $this->themeService->getThemeProperty('primaryTextColor'),
+                'secondaryColor' => $this->themeService->getThemeProperty('secondaryColor'),
+                'secondaryTextColor' => $this->themeService->getThemeProperty('secondaryTextColor'),
+                'colorButton' => $this->themeService->getThemeProperty('colorButton'),
+                'colorButtonText' => $this->themeService->getThemeProperty('colorButtonText'),
+                'colorButtonHover' => $this->themeService->getThemeProperty('colorButtonHover'),
+                'colorButtonActive' => $this->themeService->getThemeProperty('colorButtonActive'),
         ]];
 
         return $payload;
