@@ -5,3 +5,4 @@
 !*.mjs
 !package.json
 !package-lock.json
+!.npmrc
