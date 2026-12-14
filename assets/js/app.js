@@ -353,7 +353,9 @@ document.addEventListener('click', function (e) {
     if (linkIcon) {
         const originalClass = linkIcon.className;
         linkIcon.className = 'fas fa-spinner fa-spin';
-        fetch(ajaxUrl, { method: 'POST' })
+        const body = new URLSearchParams();
+        if (link.dataset.token) body.append('_token', link.dataset.token);
+        fetch(ajaxUrl, { method: 'POST', body })
             .then(() => reloadAddressBookPane())
             .finally(() => {});
     }
