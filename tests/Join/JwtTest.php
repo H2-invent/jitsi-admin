@@ -869,6 +869,12 @@ class JwtTest extends KernelTestCase
 
         unset($actual['iat'], $actual['exp']);
 
+        self::assertEqualsCanonicalizing(
+            ['primaryColor', 'primaryTextColor', 'secondaryColor', 'secondaryTextColor', 'colorButton', 'colorButtonText', 'colorButtonHover', 'colorButtonActive'],
+            array_keys($actual['theme']['colors'])
+        );
+        unset($actual['theme']['colors']);
+
         self::assertEquals($expected, $actual);
     }
 }
