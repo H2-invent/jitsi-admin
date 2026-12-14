@@ -7,6 +7,9 @@ use App\Repository\UserRepository;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\DependencyInjection\ParameterBag\ParameterBagInterface;
 use Symfony\Component\DomCrawler\Crawler;
+use Symfony\Component\HttpFoundation\Request;
+use Symfony\Component\HttpFoundation\Session\Session;
+use Symfony\Component\HttpFoundation\Session\Storage\MockFileSessionStorage;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 use Symfony\Component\Security\Core\Authentication\Token\UsernamePasswordToken;
 
@@ -59,6 +62,11 @@ class AdressBookUITest extends WebTestCase
         $container->get('security.token_storage')->setToken(
             new UsernamePasswordToken($viewer, 'main', $viewer->getRoles())
         );
+
+        // The entry template builds the CSRF token for the deputy toggle, so it needs a session.
+        $request = Request::create('/');
+        $request->setSession(new Session(new MockFileSessionStorage(sys_get_temp_dir() . '/adressbook_ui')));
+        $container->get('request_stack')->push($request);
 
         $servers = $container->get('doctrine')->getRepository(Server::class)->findAll();
         self::assertGreaterThanOrEqual(2, count($servers));

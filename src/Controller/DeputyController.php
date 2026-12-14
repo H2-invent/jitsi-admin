@@ -9,6 +9,7 @@ use Doctrine\Persistence\ManagerRegistry;
 use Psr\Log\LoggerInterface;
 use Symfony\Component\DependencyInjection\ParameterBag\ParameterBagInterface;
 use Symfony\Component\HttpFoundation\JsonResponse;
+use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
@@ -25,9 +26,15 @@ class DeputyController extends JitsiAdminController
         parent::__construct($managerRegistry, $translator, $logger, $parameterBag);
     }
 
-    #[\Symfony\Component\Routing\Attribute\Route('/toggle/{deputyUid}', name: 'add')]
-    public function index(string $deputyUid): Response
+    #[\Symfony\Component\Routing\Attribute\Route('/toggle/{deputyUid}', name: 'add', methods: ['POST'])]
+    public function index(string $deputyUid, Request $request): Response
     {
+        if (!$this->isCsrfTokenValid('deputy_toggle', $request->request->getString('_token'))) {
+            $this->addFlash('danger', $this->translator->trans('Diese Aktion ist nicht erlaubt.'));
+
+            return $this->redirectToRoute('dashboard');
+        }
+
         $user   = $this->getUser();
         $deputy = $this->doctrine->getRepository(User::class)->findOneBy(['uid' => $deputyUid]);
 
@@ -45,8 +52,12 @@ class DeputyController extends JitsiAdminController
     }
 
     #[\Symfony\Component\Routing\Attribute\Route('/toggle-ajax/{deputyUid}', name: 'add_ajax', methods: ['POST'])]
-    public function toggleAjax(string $deputyUid): Response
+    public function toggleAjax(string $deputyUid, Request $request): Response
     {
+        if (!$this->isCsrfTokenValid('deputy_toggle', $request->request->getString('_token'))) {
+            return new JsonResponse(['ok' => false], Response::HTTP_FORBIDDEN);
+        }
+
         $user   = $this->getUser();
         $deputy = $this->doctrine->getRepository(User::class)->findOneBy(['uid' => $deputyUid]);
 

@@ -1,5 +1,13 @@
 # Features, Improvements, and Bug Fixes in Jitsi Admin
 
+## 1.8
+### 🚀 Features:
+* Deputies (representatives) can be given access to single private conferences of their organizer: the organizer releases a conference in the edit form, the released deputy then invites, edits, deletes and schedules it like a conference he created himself
+* The deputy toggle in the address book is a POST request with a CSRF token
+
+### 📌 Dependencies:
+* Address book API: deputies shall also be created, updated and removed through the address book API as soon as it is released. Until then deputies are maintained in the address book or predefined via LDAP.
+
 ## 1.7
 ### 🚀 Features:
 * Make ad-hoc calls skip lobby

@@ -2639,6 +2639,10 @@ Your email address: {email}</target>
         <source>Fehler beim Speichern der Hot Standby Einstellung</source>
         <target state="translated">Error saving the hot standby setting</target>
       </trans-unit>
+      <trans-unit id="kx29depe" resname="room.new.help.deputy">
+        <source>room.new.help.deputy</source>
+        <target state="translated">Select the representatives who may invite, edit and delete this conference.</target>
+      </trans-unit>
     </body>
   </file>
 </xliff>

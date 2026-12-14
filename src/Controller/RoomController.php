@@ -2,9 +2,11 @@
 
 namespace App\Controller;
 
+use App\Entity\Deputy;
 use App\Entity\Rooms;
 use App\Entity\Server;
 use App\Entity\Tag;
+use App\Entity\User;
 use App\Form\Type\RoomType;
 use App\Helper\JitsiAdminController;
 use App\Helper\UidGeneratorHelper;
@@ -56,6 +58,13 @@ class RoomController extends JitsiAdminController
             $hasParticipants = count($roomStatusFrontendService->numberOfOccupants($room)) > 0;
         }
 
+        // Only the organizer releases his own conference: a deputy must not change who may manage it.
+        $deputies = [];
+        $myUser   = $this->getUser();
+        if ($edit && $myUser instanceof User && $room->getModerator()?->getId() === $myUser->getId()) {
+            $deputies = $this->doctrine->getRepository(Deputy::class)->findForManager($myUser);
+        }
+
         $form = $this->createForm(
             RoomType::class,
             $room,
@@ -70,7 +79,8 @@ class RoomController extends JitsiAdminController
                         'id' => $room->getId()
                     ]
                 ),
-                'isEdit'         => (bool)$edit
+                'isEdit'         => (bool)$edit,
+                'deputies'       => $deputies
             ]
         );
         $form->remove('scheduleMeeting');
@@ -117,6 +127,11 @@ class RoomController extends JitsiAdminController
                     if ($tag instanceof Tag) {
                         $room->setTag($tag);
                     }
+                }
+                if ($form->has('allowedDeputies')) {
+                    /** @var array<int, Deputy> $selectedDeputies */
+                    $selectedDeputies = $form->get('allowedDeputies')->getData();
+                    $newRoomService->setAllowedDeputies($room, $selectedDeputies);
                 }
                 $em = $this->doctrine->getManager();
                 $em->persist($room);

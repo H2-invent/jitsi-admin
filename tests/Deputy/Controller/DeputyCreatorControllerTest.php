@@ -33,7 +33,8 @@ class DeputyCreatorControllerTest extends WebTestCase
         $this->em->flush();
 
         $this->client->loginUser($this->manager);
-        $this->client->request('GET', '/room/deputy/toggle/' . $this->deputy->getUid());
+        $token = $this->client->request('GET', '/room/dashboard')->filter('[data-token]')->first()->attr('data-token');
+        $this->client->request('POST', '/room/deputy/toggle/' . $this->deputy->getUid(), ['_token' => $token]);
         $crawler = $this->client->request('GET', '/room/dashboard');
         self::assertEquals(0, $crawler->filter('.createdFromText')->count());
         self::assertEquals(0, $crawler->filter('.createdByDeputy')->count());

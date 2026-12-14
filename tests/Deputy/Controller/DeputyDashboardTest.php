@@ -48,7 +48,8 @@ class DeputyDashboardTest extends WebTestCase
             ->setIsFromLdap(false);
         $master->addManagerElement($deputyEle);
         $deputy->addDeputiesElement($deputyEle);
-        $client->request('GET', '/room/deputy/toggle/' . $deputy->getUid());
+        $token = $client->request('GET', '/room/dashboard')->filter('[data-token]')->first()->attr('data-token');
+        $client->request('POST', '/room/deputy/toggle/' . $deputy->getUid(), ['_token' => $token]);
         $client->request('GET', '/room/dashboard');
 
 

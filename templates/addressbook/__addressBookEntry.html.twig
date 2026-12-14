@@ -72,8 +72,9 @@
                         <li class="dropdown-item  d-flex">
                             {% if not deputyIsFromLDAP(app.user,u) %}
                                  <a class=" {% if u in app.user.deputy %}text-success isDeputy{% endif %} "
-                                    href="{{ path('app_deputy_add',{'deputyUid':u.uid}) }}"
-                                    data-ajax-url="{{ path('app_deputy_add_ajax',{'deputyUid':u.uid}) }}">
+                                    role="button"
+                                    data-ajax-url="{{ path('app_deputy_add_ajax',{'deputyUid':u.uid}) }}"
+                                    data-token="{{ csrf_token('deputy_toggle') }}">
                                      <i class="fa-solid fa-file-contract"></i>{% if u in app.user.deputy %}{{ 'deputy.remove'|trans }}{% else %}{{ 'deputy.add'|trans }}{% endif %}
                                  </a>
                                 <a class="ms-2" tabindex="0" data-mdb-popover-init data-mdb-trigger="focus" data-mdb-content="{{ 'deputy.help'|trans }}">

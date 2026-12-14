@@ -104,6 +104,82 @@ class DeputyOpenRoomControllerTest extends WebTestCase
         $this->assertDenied();
     }
 
+    public function testOrganizerReleasesHisPrivateConferenceInTheEditForm(): void
+    {
+        $room     = $this->createPrivateConference('private conference released in the form');
+        $relation = $this->getDeputyRelation($this->deputy);
+
+        $this->client->loginUser($this->master);
+        $crawler = $this->client->request('GET', '/room/new?id=' . $room->getId());
+        self::assertResponseIsSuccessful();
+        $form = $crawler->selectButton('Speichern')->form();
+        self::assertTrue($form->has('room[allowedDeputies]'), 'The organizer selects his deputies in the edit form');
+        $form['room[allowedDeputies]'] = [(string)$relation->getId()];
+        $this->client->submit($form);
+        self::assertResponseIsSuccessful();
+
+        $room = self::getContainer()->get(RoomsRepository::class)->find($room->getId());
+        self::assertEquals(1, $room->getAllowedDeputies()->count());
+
+        $this->client->loginUser($this->deputy);
+        $crawler = $this->client->request('GET', '/room/dashboard');
+        self::assertResponseIsSuccessful();
+        $card = $crawler->filter('#room_card' . $room->getUidReal());
+        self::assertEquals(1, $card->count());
+        self::assertStringNotContainsString('Private Konferenz', $card->text(), 'The released deputy handles it like his own');
+    }
+
+    public function testOrganizerTakesTheReleaseBack(): void
+    {
+        $room = $this->createPrivateConference('private conference released and taken back');
+        $this->openForDeputy($room, $this->deputy);
+
+        $this->client->loginUser($this->master);
+        $crawler = $this->client->request('GET', '/room/new?id=' . $room->getId());
+        self::assertResponseIsSuccessful();
+        $form = $crawler->selectButton('Speichern')->form();
+        $form['room[allowedDeputies]'] = [];
+        $this->client->submit($form);
+        self::assertResponseIsSuccessful();
+
+        $room = self::getContainer()->get(RoomsRepository::class)->find($room->getId());
+        self::assertEquals(0, $room->getAllowedDeputies()->count(), 'The deselected deputy lost the conference');
+
+        $this->client->loginUser($this->deputy);
+        $crawler = $this->client->request('GET', '/room/dashboard');
+        $card    = $crawler->filter('#room_card' . $room->getUidReal());
+        self::assertStringContainsString('Private Konferenz', $card->text());
+    }
+
+    public function testDeputyDoesNotReleaseTheConferenceForAnotherDeputy(): void
+    {
+        $room          = $this->createPrivateConference('private conference released for one deputy');
+        $this->openForDeputy($room, $this->deputy);
+        $otherRelation = $this->getDeputyRelation($this->otherDeputy);
+
+        $this->client->loginUser($this->deputy);
+        $crawler = $this->client->request('GET', '/room/new?id=' . $room->getId());
+        self::assertResponseIsSuccessful();
+        $form = $crawler->selectButton('Speichern')->form();
+        self::assertFalse($form->has('room[allowedDeputies]'), 'Only the organizer hands out the conference');
+
+        // a forged payload: the field is not part of the form, so it is posted around it
+        $data                            = $form->getPhpValues();
+        $data['room']['duration']        = '30';
+        $data['room']['allowedDeputies'] = [(string)$otherRelation->getId()];
+        $this->client->request('POST', $form->getUri(), $data);
+        self::assertResponseIsSuccessful();
+
+        $room = self::getContainer()->get(RoomsRepository::class)->find($room->getId());
+        self::assertEquals(30, $room->getDuration(), 'The deputy still edits the conference');
+        self::assertEquals(1, $room->getAllowedDeputies()->count(), 'but does not hand it to another deputy');
+
+        $this->client->loginUser($this->otherDeputy);
+        $crawler = $this->client->request('GET', '/room/dashboard');
+        $card    = $crawler->filter('#room_card' . $room->getUidReal());
+        self::assertStringContainsString('Private Konferenz', $card->text());
+    }
+
     /**
      * Creates a conference of the moderator himself, i.e. one that is private for his deputies.
      */

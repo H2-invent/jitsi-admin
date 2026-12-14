@@ -2,6 +2,7 @@
 
 namespace App\Service;
 
+use App\Entity\Deputy;
 use App\Entity\Log;
 use App\Entity\Rooms;
 use App\Entity\User;
@@ -87,6 +88,25 @@ class NewRoomService
         }
 
         return $room;
+    }
+
+    /**
+     * Applies the deputies the organizer released the conference for. The form field is not mapped,
+     * because a multiple choice field can only read an array while the room holds a Doctrine
+     * collection; the selection is synchronised here so that removed deputies lose the conference.
+     *
+     * @param array<int, Deputy> $deputies
+     */
+    public function setAllowedDeputies(Rooms $room, array $deputies): void
+    {
+        foreach ($room->getAllowedDeputies() as $deputy) {
+            if (!in_array($deputy, $deputies, true)) {
+                $room->removeAllowedDeputy($deputy);
+            }
+        }
+        foreach ($deputies as $deputy) {
+            $room->addAllowedDeputy($deputy);
+        }
     }
 
     public function roomChanged(Rooms $oldRoom, Rooms $newRoom): bool

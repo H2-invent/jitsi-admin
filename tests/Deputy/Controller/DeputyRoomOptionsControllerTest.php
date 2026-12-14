@@ -28,7 +28,8 @@ class DeputyRoomOptionsControllerTest extends WebTestCase
         $this->em->flush();
 
         $this->client->loginUser($this->manager);
-        $this->client->request('GET', '/room/deputy/toggle/' . $this->deputy->getUid());
+        $token = $this->client->request('GET', '/room/dashboard')->filter('[data-token]')->first()->attr('data-token');
+        $this->client->request('POST', '/room/deputy/toggle/' . $this->deputy->getUid(), ['_token' => $token]);
         $this->client->request('GET', '/room/dashboard');
 
         $userRepo = self::getContainer()->get(UserRepository::class);

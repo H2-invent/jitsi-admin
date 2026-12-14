@@ -2678,6 +2678,10 @@ Ihre E-Mail-Adresse: {email}</target>
         <source>Fehler beim Speichern der Hot Standby Einstellung</source>
         <target state="translated">Fehler beim Speichern der Hot Standby Einstellung</target>
       </trans-unit>
+      <trans-unit id="kx29depd" resname="room.new.help.deputy">
+        <source>room.new.help.deputy</source>
+        <target>Wählen Sie die Vertreter/innen aus, die diese Konferenz einladen, bearbeiten und löschen dürfen.</target>
+      </trans-unit>
     </body>
   </file>
 </xliff>

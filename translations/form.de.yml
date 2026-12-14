@@ -8,6 +8,7 @@ label.emailModerator: E-Mail-Adresse des Organisators eingeben
 help.emailTextfeld: Es können mehrere E-Mail-Adressen auf einmal hinzugefügt werden. Bitte jede E-Mail-Adresse in eine eigene Zeile schreiben.
 label.organisatorhinzufuegen: Organisator hinzufügen
 label.serverKonferenz: Jitsi Meet Server
+label.deputiesForRoom: Vertreter/innen, die diese Konferenz verwalten dürfen
 label.konferenzName: Name der Konferenz
 label.start: Start
 label.dauerKonferenz: Dauer der Konferenz

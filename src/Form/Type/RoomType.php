@@ -9,6 +9,7 @@
 
 namespace App\Form\Type;
 
+use App\Entity\Deputy;
 use App\Entity\Rooms;
 use App\Entity\Server;
 use App\Entity\Tag;
@@ -288,6 +289,26 @@ class RoomType extends AbstractType
                 ]
             );
         }
+        if ($options['isEdit'] && $options['deputies'] !== []) {
+            $this->logger->debug('Add the possibility to open the conference for deputies');
+            $builder->add(
+                'allowedDeputies',
+                ChoiceType::class,
+                [
+                    'choices'            => $options['deputies'],
+                    'choice_label'       => fn(Deputy $deputy) => $deputy->getDeputy()?->getFormatedName($this->theme->getApplicationProperties('laf_showNameFrontend')),
+                    'choice_value'       => fn(?Deputy $deputy) => $deputy?->getId(),
+                    // not mapped: the room holds a Doctrine collection and a multiple choice field can
+                    // only read an array. RoomController synchronises the selection through the service.
+                    'data'               => $room->getAllowedDeputies()->toArray(),
+                    'mapped'             => false,
+                    'multiple'           => true,
+                    'required'           => false,
+                    'label'              => 'label.deputiesForRoom',
+                    'translation_domain' => 'form'
+                ]
+            );
+        }
         $builder->add(
             'submit',
             SubmitType::class,
@@ -315,6 +336,7 @@ class RoomType extends AbstractType
                 'minDate'        => 'today',
                 'isEdit'         => false,
                 'user'           => User::class,
+                'deputies'       => [],
             ]
         );
 

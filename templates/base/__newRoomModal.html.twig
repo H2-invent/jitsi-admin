@@ -43,6 +43,16 @@
                                     class="fa fa-question-circle"></i></a>
                     </div>
                 {% endif %}
+
+                {% if form.allowedDeputies is defined %}
+                    <div class="col-12 d-flex align-items-start with-help">
+                        {{ form_row(form.allowedDeputies) }}
+                        <a tabindex="0"  data-mdb-popover-init data-mdb-trigger="focus"
+                           data-mdb-content="{{ 'room.new.help.deputy'|trans }}"><i
+                                    class="fa fa-question-circle"></i></a>
+                    </div>
+                {% endif %}
+
                 <div class="col-12 d-flex align-items-start with-help">
                     {{ form_row(form.name) }}
                     <a tabindex="0"  data-mdb-popover-init data-mdb-trigger="focus"
