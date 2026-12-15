@@ -169,7 +169,7 @@ class ProtocolTemplateAndDownloadTest extends WebTestCase
         $room = $this->getRunningRoom();
 
         $client->request('GET', '/room/report/' . $room->getId() . '/download');
-        self::assertResponseStatusCodeSame(404);
+        self::assertResponseStatusCodeSame(403);
     }
 
     public function testReportModalShowsDownloadButton(): void
