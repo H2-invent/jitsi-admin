@@ -7,6 +7,10 @@ label.emailModerator: Enter email address of organizer
 help.emailTextfeld: Multiple email addresses can be added at once. Each email address has to be written into a new line.
 label.organisatorhinzufuegen: Add organizer
 label.serverKonferenz: Jitsi meet server
+label.roomDocuments: Documents of this conference
+label.roomDocumentsFiles: PDF files
+button.roomDocumentsUpload: Upload
+help.roomDocumentsEmpty: No documents have been uploaded yet.
 label.konferenzName: Conference name
 label.start: Start
 label.dauerKonferenz: Conference duration
