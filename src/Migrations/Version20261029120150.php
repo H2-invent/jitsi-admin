@@ -31,10 +31,18 @@ final class Version20261029120150 extends AbstractMigration
         $table->modifyColumn('slug', ['Type' => $stringType, 'NotNull' => false, 'Length' => 255]);
         $table->modifyColumn('host_url', ['Type' => $stringType, 'NotNull' => false, 'Length' => 255]);
         $table->modifyColumn('secondary_name', ['Type' => $stringType, 'NotNull' => false, 'Length' => 255]);
-        $table->addIndex(['uid'], 'idx_rooms_uid');
-        $table->addIndex(['uid_real'], 'idx_rooms_uid_real');
-        $table->addIndex(['uid_participant'], 'idx_rooms_uid_participant');
-        $table->addIndex(['uid_moderator'], 'idx_rooms_uid_moderator');
+        if (!$table->hasIndex('idx_rooms_uid')) {
+            $table->addIndex(['uid'], 'idx_rooms_uid');
+        }
+        if (!$table->hasIndex('idx_rooms_uid_real')) {
+            $table->addIndex(['uid_real'], 'idx_rooms_uid_real');
+        }
+        if (!$table->hasIndex('idx_rooms_uid_participant')) {
+            $table->addIndex(['uid_participant'], 'idx_rooms_uid_participant');
+        }
+        if (!$table->hasIndex('idx_rooms_uid_moderator')) {
+            $table->addIndex(['uid_moderator'], 'idx_rooms_uid_moderator');
+        }
     }
 
     public function down(Schema $schema): void

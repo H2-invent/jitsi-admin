@@ -25,7 +25,9 @@ final class Version20261029120050 extends AbstractMigration
         $table->modifyColumn('session_id', ['Type' => $stringType, 'NotNull' => true, 'Length' => 36]);
         $table->modifyColumn('caller_id', ['Type' => $stringType, 'NotNull' => false, 'Length' => 32]);
         $table->modifyColumn('show_name', ['Type' => $stringType, 'NotNull' => false, 'Length' => 255]);
-        $table->addIndex(['session_id'], 'idx_caller_session_session_id');
+        if (!$table->hasIndex('idx_caller_session_session_id')) {
+            $table->addIndex(['session_id'], 'idx_caller_session_session_id');
+        }
     }
 
     public function down(Schema $schema): void

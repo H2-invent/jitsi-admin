@@ -23,7 +23,9 @@ final class Version20261029120160 extends AbstractMigration
         $table      = $schema->getTable('room_status');
 
         $table->modifyColumn('jitsi_room_id', ['Type' => $stringType, 'NotNull' => true, 'Length' => 255]);
-        $table->addIndex(['jitsi_room_id'], 'idx_room_status_jitsi_room_id');
+        if (!$table->hasIndex('idx_room_status_jitsi_room_id')) {
+            $table->addIndex(['jitsi_room_id'], 'idx_room_status_jitsi_room_id');
+        }
     }
 
     public function down(Schema $schema): void

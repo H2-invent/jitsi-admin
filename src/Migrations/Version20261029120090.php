@@ -25,7 +25,9 @@ final class Version20261029120090 extends AbstractMigration
         $table->modifyColumn('license_key', ['Type' => $stringType, 'NotNull' => true, 'Length' => 255]);
         $table->modifyColumn('url', ['Type' => $stringType, 'NotNull' => true, 'Length' => 255]);
         $table->modifyColumn('license', ['Type' => $textType, 'NotNull' => true, 'Length' => 65535]);
-        $table->addIndex(['license_key'], 'idx_license_license_key');
+        if (!$table->hasIndex('idx_license_license_key')) {
+            $table->addIndex(['license_key'], 'idx_license_license_key');
+        }
     }
 
     public function down(Schema $schema): void

@@ -24,7 +24,9 @@ final class Version20261029120100 extends AbstractMigration
 
         $table->modifyColumn('uid', ['Type' => $stringType, 'NotNull' => true, 'Length' => 36]);
         $table->modifyColumn('show_name', ['Type' => $stringType, 'NotNull' => true, 'Length' => 255]);
-        $table->addIndex(['uid'], 'idx_lobby_waitung_user_uid');
+        if (!$table->hasIndex('idx_lobby_waitung_user_uid')) {
+            $table->addIndex(['uid'], 'idx_lobby_waitung_user_uid');
+        }
     }
 
     public function down(Schema $schema): void

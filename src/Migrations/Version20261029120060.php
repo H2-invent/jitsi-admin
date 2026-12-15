@@ -23,7 +23,9 @@ final class Version20261029120060 extends AbstractMigration
         $table      = $schema->getTable('callout_session');
 
         $table->modifyColumn('uid', ['Type' => $stringType, 'NotNull' => true, 'Length' => 36]);
-        $table->addIndex(['uid'], 'idx_callout_session_uid');
+        if (!$table->hasIndex('idx_callout_session_uid')) {
+            $table->addIndex(['uid'], 'idx_callout_session_uid');
+        }
     }
 
     public function down(Schema $schema): void

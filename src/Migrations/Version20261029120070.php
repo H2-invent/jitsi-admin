@@ -32,10 +32,18 @@ final class Version20261029120070 extends AbstractMigration
         $table->modifyColumn('own_room_uid', ['Type' => $stringType, 'NotNull' => false, 'Length' => 36]);
         $table->modifyColumn('indexer', ['Type' => $stringType, 'NotNull' => false, 'Length' => 2048]);
         $table->modifyColumn('second_email', ['Type' => $stringType, 'NotNull' => false, 'Length' => 255]);
-        $table->addIndex(['email'], 'idx_fos_user_email');
-        $table->addIndex(['username'], 'idx_fos_user_username');
-        $table->addIndex(['uid'], 'idx_fos_user_uid');
-        $table->addIndex(['keycloak_id'], 'idx_fos_user_keycloak_id');
+        if (!$table->hasIndex('idx_fos_user_email')) {
+            $table->addIndex(['email'], 'idx_fos_user_email');
+        }
+        if (!$table->hasIndex('idx_fos_user_username')) {
+            $table->addIndex(['username'], 'idx_fos_user_username');
+        }
+        if (!$table->hasIndex('idx_fos_user_uid')) {
+            $table->addIndex(['uid'], 'idx_fos_user_uid');
+        }
+        if (!$table->hasIndex('idx_fos_user_keycloak_id')) {
+            $table->addIndex(['keycloak_id'], 'idx_fos_user_keycloak_id');
+        }
     }
 
     public function down(Schema $schema): void

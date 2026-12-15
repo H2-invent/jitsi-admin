@@ -24,7 +24,9 @@ final class Version20261029120170 extends AbstractMigration
 
         $table->modifyColumn('participant_id', ['Type' => $stringType, 'NotNull' => true, 'Length' => 255]);
         $table->modifyColumn('participant_name', ['Type' => $stringType, 'NotNull' => true, 'Length' => 255]);
-        $table->addIndex(['participant_id'], 'idx_room_status_participant_participant_id');
+        if (!$table->hasIndex('idx_room_status_participant_participant_id')) {
+            $table->addIndex(['participant_id'], 'idx_room_status_participant_participant_id');
+        }
     }
 
     public function down(Schema $schema): void
