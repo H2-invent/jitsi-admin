@@ -77,6 +77,7 @@ final class Version20261028162409 extends AbstractMigration
         //$this->throwIrreversibleMigrationException('The old weak uid values cannot be reconstructed.');
     }
 
+    /*
     private function rotate(
         string $table,
         string $column,
@@ -103,4 +104,5 @@ final class Version20261028162409 extends AbstractMigration
             );
         }
     }
+    */
 }
