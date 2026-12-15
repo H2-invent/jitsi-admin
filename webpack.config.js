@@ -31,6 +31,7 @@ Encore
     .addEntry('onlyConference', './assets/js/onlyConference.js')
     .addEntry('onlyConferenceLivekit', './assets/js/onlyConferenceLivekit.js')
     .addEntry('onlyClosablePage', './assets/js/onlyClosablePage.js')
+    .addEntry('documents', './assets/js/documents.js')
     .addLoader({
         test: /\.mp3$/,
         loader: 'file-loader',

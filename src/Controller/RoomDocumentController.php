@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Controller;
 
+use App\Entity\RoomDocument;
 use App\Entity\Rooms;
 use App\Form\Type\RoomDocumentUploadType;
 use App\Helper\JitsiAdminController;
@@ -51,20 +52,49 @@ class RoomDocumentController extends JitsiAdminController
     {
         $this->denyUnlessAllowed($room);
 
+        $isUpload = $request->isXmlHttpRequest();
+
         $form = $this->uploadForm($room);
         $form->handleRequest($request);
         if (!$form->isSubmitted() || !$form->isValid()) {
-            $this->addFlash('danger', 'The upload could not be processed');
-
-            return $this->redirectToRoute('dashboard');
+            return $this->uploadResponse($isUpload, false, 'The upload could not be processed');
         }
 
         $result = $this->roomDocumentService->upload($room, $this->uploadedFiles($form));
-        if ($result->isSuccess()) {
-            $this->addFlash('success', 'Documents successfully uploaded');
-        } else {
-            $this->addFlash('danger', $result->getErrorType()->value);
+        if (!$result->isSuccess()) {
+            return $this->uploadResponse($isUpload, false, (string) $result->getErrorType()->value);
         }
+
+        $documents = [];
+        $uploadedDocuments = $result->getData();
+        foreach (is_array($uploadedDocuments) ? $uploadedDocuments : [] as $uploadedDocument) {
+            if (!$uploadedDocument instanceof RoomDocument) {
+                continue;
+            }
+            $documents[] = [
+                'name' => $uploadedDocument->getOriginalName(),
+                'size' => $uploadedDocument->getSize(),
+            ];
+        }
+
+        return $this->uploadResponse($isUpload, true, 'Documents successfully uploaded', $documents);
+    }
+
+    /**
+     * @param array<int, array{name: string, size: int}> $documents
+     */
+    private function uploadResponse(bool $isUpload, bool $success, string $message, array $documents = []): Response
+    {
+        if ($isUpload) {
+            $payload = ['ok' => $success, 'documents' => $documents];
+            if (!$success) {
+                $payload['error'] = $message;
+            }
+
+            return $this->json($payload);
+        }
+
+        $this->addFlash($success ? 'success' : 'danger', $message);
 
         return $this->redirectToRoute('dashboard');
     }
