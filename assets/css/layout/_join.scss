@@ -109,11 +109,11 @@ strong {
   .content {
     border-radius: 18px;
     box-shadow: $card-box-shadow;
-    border: 1px solid $black-border-color;
+    border: 1px solid $light_border-color;
     position: absolute;
     top: -200%;
-    background-color: black;
-    color: $black_font-color;
+    background-color: white;
+    color: $contrast-dark;
     padding: 1.5em;
     transform: translateX(-110%);
     transition: ease-in transform 0.2s;
@@ -136,7 +136,7 @@ strong {
     }
 
     p {
-      color: $black_font-color;
+      color: $contrast-dark;
     }
 
     a {
