@@ -36,7 +36,7 @@ class RoomDocumentController extends JitsiAdminController
     #[Route(path: '/room/documents/modal/{room}', name: 'room_document_modal', methods: ['GET'])]
     public function modal(Rooms $room): Response
     {
-        $this->denyUnlessAllowed($room);
+        $this->denyUnlessDocumentsAllowed($room);
 
         return $this->render(
             'room_document/modal.html.twig',
@@ -50,7 +50,7 @@ class RoomDocumentController extends JitsiAdminController
     #[Route(path: '/room/documents/upload/{room}', name: 'room_document_upload', methods: ['POST'])]
     public function upload(Rooms $room, Request $request): Response
     {
-        $this->denyUnlessAllowed($room);
+        $this->denyUnlessDocumentsAllowed($room);
 
         $isUpload = $request->isXmlHttpRequest();
 
@@ -99,8 +99,16 @@ class RoomDocumentController extends JitsiAdminController
         return $this->redirectToRoute('dashboard');
     }
 
-    private function denyUnlessAllowed(Rooms $room): void
+    private function denyUnlessDocumentsAllowed(Rooms $room): void
     {
+        // The documents of a series are provided elsewhere, so neither its terms
+        // nor its prototype offer any.
+        $isSeries = $room->getRepeater() !== null || $room->getRepeaterProtoype() !== null;
+        $isScheduleMeeting = $room->getScheduleMeeting() === true;
+        if ($isSeries || $isScheduleMeeting) {
+            throw new AccessDeniedHttpException('Documents are not available for series conferences.');
+        }
+
         if (!UtilsHelper::isAllowedToOrganizeRoom($this->getUser(), $room)) {
             throw new AccessDeniedHttpException('You are not allowed to manage the documents of this conference.');
         }
