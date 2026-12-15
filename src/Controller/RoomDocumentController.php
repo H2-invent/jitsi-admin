@@ -1,0 +1,109 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Controller;
+
+use App\Entity\Rooms;
+use App\Form\Type\RoomDocumentUploadType;
+use App\Helper\JitsiAdminController;
+use App\Service\RoomDocumentService;
+use App\UtilsHelper;
+use Doctrine\Persistence\ManagerRegistry;
+use Psr\Log\LoggerInterface;
+use Symfony\Component\DependencyInjection\ParameterBag\ParameterBagInterface;
+use Symfony\Component\Form\FormInterface;
+use Symfony\Component\HttpFoundation\File\UploadedFile;
+use Symfony\Component\HttpFoundation\Request;
+use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException;
+use Symfony\Component\Routing\Attribute\Route;
+use Symfony\Contracts\Translation\TranslatorInterface;
+
+class RoomDocumentController extends JitsiAdminController
+{
+    public function __construct(
+        ManagerRegistry                      $managerRegistry,
+        TranslatorInterface                  $translator,
+        LoggerInterface                      $logger,
+        ParameterBagInterface                $parameterBag,
+        private readonly RoomDocumentService $roomDocumentService,
+    ) {
+        parent::__construct($managerRegistry, $translator, $logger, $parameterBag);
+    }
+
+    #[Route(path: '/room/documents/modal/{room}', name: 'room_document_modal', methods: ['GET'])]
+    public function modal(Rooms $room): Response
+    {
+        $this->denyUnlessAllowed($room);
+
+        return $this->render(
+            'room_document/modal.html.twig',
+            [
+                'room' => $room,
+                'form' => $this->uploadForm($room)->createView(),
+            ]
+        );
+    }
+
+    #[Route(path: '/room/documents/upload/{room}', name: 'room_document_upload', methods: ['POST'])]
+    public function upload(Rooms $room, Request $request): Response
+    {
+        $this->denyUnlessAllowed($room);
+
+        $form = $this->uploadForm($room);
+        $form->handleRequest($request);
+        if (!$form->isSubmitted() || !$form->isValid()) {
+            $this->addFlash('danger', 'The upload could not be processed');
+
+            return $this->redirectToRoute('dashboard');
+        }
+
+        $result = $this->roomDocumentService->upload($room, $this->uploadedFiles($form));
+        if ($result->isSuccess()) {
+            $this->addFlash('success', 'Documents successfully uploaded');
+        } else {
+            $this->addFlash('danger', $result->getErrorType()->value);
+        }
+
+        return $this->redirectToRoute('dashboard');
+    }
+
+    private function denyUnlessAllowed(Rooms $room): void
+    {
+        if (!UtilsHelper::isAllowedToOrganizeRoom($this->getUser(), $room)) {
+            throw new AccessDeniedHttpException('You are not allowed to manage the documents of this conference.');
+        }
+    }
+
+    /**
+     * @return FormInterface<array<string, mixed>>
+     */
+    private function uploadForm(Rooms $room): FormInterface
+    {
+        return $this->createForm(
+            RoomDocumentUploadType::class,
+            null,
+            [
+                'action' => $this->generateUrl('room_document_upload', ['room' => $room->getId()]),
+            ]
+        );
+    }
+
+    /**
+     * @param FormInterface<array<string, mixed>> $form
+     *
+     * @return UploadedFile[]
+     */
+    private function uploadedFiles(FormInterface $form): array
+    {
+        $files = $form->get('files')->getData();
+        if (!is_array($files)) {
+            return [];
+        }
+
+        return array_values(
+            array_filter($files, static fn (mixed $file): bool => $file instanceof UploadedFile)
+        );
+    }
+}

@@ -1,0 +1,226 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Tests\RoomDocument\Controller;
+
+use App\Entity\RoomDocument;
+use App\Entity\Rooms;
+use App\Entity\User;
+use App\Repository\RoomsRepository;
+use App\Repository\UserRepository;
+use App\UtilsHelper;
+use Doctrine\ORM\EntityManagerInterface;
+use League\Flysystem\FilesystemOperator;
+use Symfony\Bundle\FrameworkBundle\KernelBrowser;
+use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+use Symfony\Component\HttpFoundation\File\UploadedFile;
+use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
+
+class RoomDocumentControllerTest extends WebTestCase
+{
+    private const string PDF_CONTENT = "%PDF-1.4\ntrailer\n<< /Root 1 0 R >>\n%%EOF\n";
+    private const string STORAGE_SERVICE = 'oneup_flysystem.room_documents_fs_filesystem';
+
+    /**
+     * @var string[]
+     */
+    private array $storedFileNames = [];
+    private string $uploadDir;
+
+    protected function setUp(): void
+    {
+        $this->uploadDir = sys_get_temp_dir() . '/' . md5(uniqid('', true));
+        mkdir($this->uploadDir, 0777, true);
+    }
+
+    protected function tearDown(): void
+    {
+        if ($this->storedFileNames !== []) {
+            foreach ($this->storedFileNames as $fileName) {
+                if ($this->storage()->fileExists($fileName)) {
+                    $this->storage()->delete($fileName);
+                }
+            }
+        }
+        foreach (glob($this->uploadDir . '/*') ?: [] as $file) {
+            unlink($file);
+        }
+        rmdir($this->uploadDir);
+
+        parent::tearDown();
+    }
+
+    public function testModeratorSeesTheUploadForm(): void
+    {
+        [$client, $room] = $this->loginModerator();
+
+        $crawler = $client->request('GET', $this->url('room_document_modal', $room));
+
+        self::assertResponseIsSuccessful();
+        self::assertCount(1, $crawler->filter('form[name="room_document_upload"]'));
+        self::assertCount(1, $crawler->filter('input[type="file"][name="room_document_upload[files][]"]'));
+        self::assertCount(1, $crawler->filter('input[type="file"][accept="application/pdf"]'));
+        self::assertSelectorExists('#roomDocumentEmpty');
+    }
+
+    public function testModeratorUploadsADocument(): void
+    {
+        [$client, $room] = $this->loginModerator();
+
+        $client->request(
+            'POST',
+            $this->url('room_document_upload', $room),
+            ['room_document_upload' => ['_token' => $this->csrfToken($client, $room)]],
+            ['room_document_upload' => ['files' => [$this->pdf('Protokoll.pdf')]]]
+        );
+
+        self::assertResponseRedirects();
+        $client->followRedirect();
+        self::assertResponseIsSuccessful();
+        $content = (string) $client->getResponse()->getContent();
+        self::assertStringContainsString('Documents successfully uploaded', $content);
+
+        $document = $this->singleDocument();
+        self::assertSame('Protokoll.pdf', $document->getOriginalName());
+        self::assertSame('application/pdf', $document->getMimeType());
+        self::assertSame(strlen(self::PDF_CONTENT), $document->getSize());
+        self::assertSame($room->getId(), $document->getRoom()?->getId());
+
+        $fileName = $document->getFileName();
+        self::assertNotNull($fileName);
+        $this->storedFileNames[] = $fileName;
+        self::assertTrue($this->storage()->fileExists($fileName));
+        self::assertSame(self::PDF_CONTENT, $this->storage()->read($fileName));
+    }
+
+    public function testUploadOfANonPdfIsRejected(): void
+    {
+        [$client, $room] = $this->loginModerator();
+        $path = $this->uploadDir . '/notes.txt';
+        file_put_contents($path, "just a text file\n");
+
+        $client->request(
+            'POST',
+            $this->url('room_document_upload', $room),
+            ['room_document_upload' => ['_token' => $this->csrfToken($client, $room)]],
+            ['room_document_upload' => ['files' => [new UploadedFile($path, 'notes.txt', 'text/plain', null, true)]]]
+        );
+
+        self::assertResponseRedirects();
+        $client->followRedirect();
+        $content = (string) $client->getResponse()->getContent();
+        self::assertStringContainsString('Only PDF documents are allowed', $content);
+        self::assertCount(0, $this->documents());
+    }
+
+    public function testAnotherUserCannotOpenTheModal(): void
+    {
+        $client = static::createClient();
+        $room   = $this->room();
+        $client->loginUser($this->otherUser($room));
+
+        $client->request('GET', $this->url('room_document_modal', $room));
+
+        self::assertResponseStatusCodeSame(Response::HTTP_FORBIDDEN);
+    }
+
+    public function testAnotherUserCannotUpload(): void
+    {
+        $client = static::createClient();
+        $room   = $this->room();
+        $client->loginUser($this->otherUser($room));
+
+        $client->request('POST', $this->url('room_document_upload', $room));
+
+        self::assertResponseStatusCodeSame(Response::HTTP_FORBIDDEN);
+        self::assertCount(0, $this->documents());
+    }
+
+    /**
+     * @return array{KernelBrowser, Rooms}
+     */
+    private function loginModerator(): array
+    {
+        $client = static::createClient();
+        $room   = $this->room();
+        $client->loginUser($room->getModerator());
+
+        return [$client, $room];
+    }
+
+    private function room(): Rooms
+    {
+        $room = static::getContainer()->get(RoomsRepository::class)->findOneBy(['name' => 'This is a room with Lobby']);
+        self::assertInstanceOf(Rooms::class, $room);
+
+        return $room;
+    }
+
+    private function otherUser(Rooms $room): User
+    {
+        $user = static::getContainer()->get(UserRepository::class)->findOneBy(['email' => 'test@local2.de']);
+        self::assertInstanceOf(User::class, $user);
+        self::assertFalse(
+            UtilsHelper::isAllowedToOrganizeRoom($user, $room),
+            'Test setup: this user must not be allowed to manage the conference'
+        );
+
+        return $user;
+    }
+
+    private function url(string $route, Rooms $room): string
+    {
+        $roomId = $room->getId();
+        self::assertNotNull($roomId);
+
+        return static::getContainer()->get(UrlGeneratorInterface::class)->generate($route, ['room' => $roomId]);
+    }
+
+    private function csrfToken(KernelBrowser $client, Rooms $room): string
+    {
+        $crawler = $client->request('GET', $this->url('room_document_modal', $room));
+        self::assertResponseIsSuccessful();
+        $selector = 'form[name="room_document_upload"] input[name="room_document_upload[_token]"]';
+        $token    = $crawler->filter($selector)->attr('value');
+        self::assertNotNull($token);
+
+        return $token;
+    }
+
+    private function pdf(string $name): UploadedFile
+    {
+        $path = $this->uploadDir . '/' . $name;
+        file_put_contents($path, self::PDF_CONTENT);
+
+        return new UploadedFile($path, $name, 'application/pdf', null, true);
+    }
+
+    private function storage(): FilesystemOperator
+    {
+        $storage = static::getContainer()->get(self::STORAGE_SERVICE);
+        self::assertInstanceOf(FilesystemOperator::class, $storage);
+
+        return $storage;
+    }
+
+    /**
+     * @return RoomDocument[]
+     */
+    private function documents(): array
+    {
+        $repository = static::getContainer()->get(EntityManagerInterface::class)->getRepository(RoomDocument::class);
+
+        return $repository->findAll();
+    }
+
+    private function singleDocument(): RoomDocument
+    {
+        $repository = static::getContainer()->get(EntityManagerInterface::class)->getRepository(RoomDocument::class);
+        $document   = $repository->findOneBy([]);
+        self::assertInstanceOf(RoomDocument::class, $document);
+
+        return $document;
+    }
+}
