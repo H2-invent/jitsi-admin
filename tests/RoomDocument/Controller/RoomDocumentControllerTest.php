@@ -5,11 +5,15 @@ declare(strict_types=1);
 namespace App\Tests\RoomDocument\Controller;
 
 use App\Entity\RoomDocument;
+use App\Entity\Repeat;
 use App\Entity\Rooms;
+use App\Enums\RepeatTypeEnum;
+use App\Helper\UidGeneratorHelper;
 use App\Entity\User;
 use App\Repository\RoomsRepository;
 use App\Repository\UserRepository;
 use App\UtilsHelper;
+use DateTimeImmutable;
 use Doctrine\ORM\EntityManagerInterface;
 use League\Flysystem\FilesystemOperator;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
@@ -177,6 +181,94 @@ class RoomDocumentControllerTest extends WebTestCase
         self::assertSelectorExists('script[src*="documents"]');
     }
 
+    public function testDashboardOffersTheDocumentsModalForACommonRoom(): void
+    {
+        $client = static::createClient();
+        $room = $this->futureRoom();
+        $client->loginUser($room->getModerator());
+
+        $client->request('GET', $this->dashboardUrl());
+
+        self::assertResponseIsSuccessful();
+        self::assertSelectorExists('a[href$="' . $this->url('room_document_modal', $room) . '"]');
+    }
+
+    public function testSeriesTermIsDenied(): void
+    {
+        [$client, $room] = $this->loginModerator();
+        $this->markAsSeriesTerm($room);
+
+        $client->request('GET', $this->url('room_document_modal', $room));
+
+        self::assertResponseStatusCodeSame(Response::HTTP_FORBIDDEN);
+    }
+
+    public function testSeriesTermCannotUpload(): void
+    {
+        [$client, $room] = $this->loginModerator();
+        $this->markAsSeriesTerm($room);
+
+        $client->request('POST', $this->url('room_document_upload', $room));
+
+        self::assertResponseStatusCodeSame(Response::HTTP_FORBIDDEN);
+        self::assertCount(0, $this->documents());
+    }
+
+    public function testSeriesTermHasNoDocumentsEntry(): void
+    {
+        $client = static::createClient();
+        $room = $this->futureRoom();
+        $client->loginUser($room->getModerator());
+        $this->markAsSeriesTerm($room);
+
+        $client->request('GET', $this->dashboardUrl());
+
+        self::assertResponseIsSuccessful();
+        // the room is listed, so the missing entry is not just a missing room card
+        self::assertStringContainsString((string) $room->getName(), (string) $client->getResponse()->getContent());
+        self::assertSelectorNotExists('a[href$="' . $this->url('room_document_modal', $room) . '"]');
+    }
+
+    public function testSeriesPrototypeIsDenied(): void
+    {
+        [$client, $room] = $this->loginModerator();
+        $manager = static::getContainer()->get(EntityManagerInterface::class);
+        $repeat = new Repeat();
+        $repeat->setRepeatType(RepeatTypeEnum::DAILY);
+        $repeat->setStartDate(new DateTimeImmutable());
+        $manager->persist($repeat);
+        $room->setRepeaterProtoype($repeat);
+        $manager->flush();
+
+        $client->request('GET', $this->url('room_document_modal', $room));
+
+        self::assertResponseStatusCodeSame(Response::HTTP_FORBIDDEN);
+    }
+
+    public function testScheduleMeetingRoomIsDenied(): void
+    {
+        $client = static::createClient();
+        $room = $this->scheduleMeetingRoom();
+        $client->loginUser($room->getModerator());
+
+        $client->request('GET', $this->url('room_document_modal', $room));
+
+        self::assertResponseStatusCodeSame(Response::HTTP_FORBIDDEN);
+    }
+
+    public function testScheduleMeetingRoomHasNoDocumentsEntry(): void
+    {
+        $client = static::createClient();
+        $room = $this->scheduleMeetingRoom();
+        $client->loginUser($room->getModerator());
+
+        $client->request('GET', $this->dashboardUrl());
+
+        self::assertResponseIsSuccessful();
+        self::assertStringContainsString((string) $room->getName(), (string) $client->getResponse()->getContent());
+        self::assertSelectorNotExists('a[href$="' . $this->url('room_document_modal', $room) . '"]');
+    }
+
     public function testAnotherUserCannotOpenTheModal(): void
     {
         $client = static::createClient();
@@ -257,6 +349,53 @@ class RoomDocumentControllerTest extends WebTestCase
         file_put_contents($path, self::PDF_CONTENT);
 
         return new UploadedFile($path, $name, 'application/pdf', null, true);
+    }
+
+    private function futureRoom(): Rooms
+    {
+        $manager = static::getContainer()->get(EntityManagerInterface::class);
+        $template = $this->room();
+        $moderator = $template->getModerator();
+        self::assertInstanceOf(User::class, $moderator);
+
+        $room = new Rooms();
+        $room->setTimeZone('Europe/Berlin');
+        $room->setName('Room with documents ' . uniqid());
+        $room->setModerator($moderator);
+        $room->setCreator($moderator);
+        $room->setDuration(60);
+        $room->setSequence(0);
+        $room->setStart(new DateTimeImmutable('+1 hour'));
+        $room->setEnddate(new DateTimeImmutable('+2 hours'));
+        $room->setUid(UidGeneratorHelper::generate());
+        $room->setUidReal(UidGeneratorHelper::generate());
+        $room->setSlug('documents_test');
+        $room->setServer($template->getServer());
+        $room->setScheduleMeeting(false);
+        $room->addUser($moderator);
+        $manager->persist($room);
+        $manager->flush();
+
+        return $room;
+    }
+
+    private function markAsSeriesTerm(Rooms $room): void
+    {
+        $manager = static::getContainer()->get(EntityManagerInterface::class);
+        $repeat = new Repeat();
+        $repeat->setRepeatType(RepeatTypeEnum::DAILY);
+        $repeat->setStartDate(new DateTimeImmutable());
+        $manager->persist($repeat);
+        $room->setRepeater($repeat);
+        $manager->flush();
+    }
+
+    private function scheduleMeetingRoom(): Rooms
+    {
+        $room = static::getContainer()->get(RoomsRepository::class)->findOneBy(['scheduleMeeting' => true]);
+        self::assertInstanceOf(Rooms::class, $room);
+
+        return $room;
     }
 
     private function dashboardUrl(): string

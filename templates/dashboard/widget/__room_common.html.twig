@@ -23,6 +23,11 @@
             {{ 'Aufnahmen'|trans }}</a></li>
 {% endif %}
 
+<li><a href="{{ path('room_document_modal',{'room':room.id}) }}"
+       class="dropdown-item loadContent">
+        <i class="fa-solid fa-folder-open"></i>
+        {{ 'Dokumente'|trans }}</a></li>
+
 {% if room.transcriptions|length > 0 %}
     <li><a href="{{ path('app_transcription_modal',{'room': room.id}) }}"
            class="dropdown-item loadContent">
