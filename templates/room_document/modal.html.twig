@@ -1,0 +1,29 @@
+<div class="modal-dialog modal-dialog-scrollable modal-dialog-centered modal-lg" id="roomDocumentModal">
+    <div class="modal-content">
+
+        <div class="modal-header  light-blue darken-3 white-text">
+            <h5 class="modal-title">{{ 'label.roomDocuments'|trans({}, 'form') }}</h5>
+            <button type="button" class="btn-close" data-mdb-dismiss="modal" aria-label="Close"></button>
+        </div>
+        <div class="modal-body" id="roomDocumentModalBody">
+            {% if room.documents|length > 0 %}
+                <ul class="list-group mb-3" id="roomDocumentList">
+                    {% for document in room.documents %}
+                        <li class="list-group-item d-flex justify-content-between align-items-center">
+                            <span><i class="fa-solid fa-file-pdf me-2"></i>{{ document.originalName }}</span>
+                            <span class="text-muted">{{ (document.size / 1024)|round(1) }} KB</span>
+                        </li>
+                    {% endfor %}
+                </ul>
+            {% else %}
+                <p class="text-muted" id="roomDocumentEmpty">{{ 'help.roomDocumentsEmpty'|trans({}, 'form') }}</p>
+            {% endif %}
+            <div id="roomDocumentUpload">
+                {{ form_start(form) }}
+                {{ form_row(form.files) }}
+                {{ form_row(form.submit) }}
+                {{ form_end(form) }}
+            </div>
+        </div>
+    </div>
+</div>
