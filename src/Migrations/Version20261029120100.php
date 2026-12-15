@@ -36,6 +36,8 @@ final class Version20261029120100 extends AbstractMigration
 
         $table->modifyColumn('uid', ['Type' => $textType, 'NotNull' => true]);
         $table->modifyColumn('show_name', ['Type' => $textType, 'NotNull' => true]);
-        $table->dropIndex('idx_lobby_waitung_user_uid');
+        if ($table->hasIndex('idx_lobby_waitung_user_uid')) {
+            $table->dropIndex('idx_lobby_waitung_user_uid');
+        }
     }
 }

@@ -34,6 +34,8 @@ final class Version20261029120210 extends AbstractMigration
         $table    = $schema->getTable('subscriber');
 
         $table->modifyColumn('uid', ['Type' => $textType, 'NotNull' => true]);
-        $table->dropIndex('idx_subscriber_uid');
+        if ($table->hasIndex('idx_subscriber_uid')) {
+            $table->dropIndex('idx_subscriber_uid');
+        }
     }
 }

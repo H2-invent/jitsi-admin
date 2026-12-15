@@ -84,8 +84,14 @@ final class Version20261029120190 extends AbstractMigration
         $table->modifyColumn('livekit_background_images', ['Type' => $textType, 'NotNull' => false]);
         $table->modifyColumn('server_email_header', ['Type' => $textType, 'NotNull' => false]);
         $table->modifyColumn('server_email_body', ['Type' => $textType, 'NotNull' => false]);
-        $table->dropIndex('idx_server_slug');
-        $table->dropIndex('idx_server_api_key');
-        $table->dropIndex('idx_server_license_key');
+        if ($table->hasIndex('idx_server_slug')) {
+            $table->dropIndex('idx_server_slug');
+        }
+        if ($table->hasIndex('idx_server_api_key')) {
+            $table->dropIndex('idx_server_api_key');
+        }
+        if ($table->hasIndex('idx_server_license_key')) {
+            $table->dropIndex('idx_server_license_key');
+        }
     }
 }

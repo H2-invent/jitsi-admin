@@ -56,8 +56,14 @@ final class Version20261029120150 extends AbstractMigration
         $table->modifyColumn('slug', ['Type' => $textType, 'NotNull' => false]);
         $table->modifyColumn('host_url', ['Type' => $textType, 'NotNull' => false]);
         $table->modifyColumn('secondary_name', ['Type' => $textType, 'NotNull' => false]);
-        $table->dropIndex('idx_rooms_uid');
-        $table->dropIndex('idx_rooms_uid_participant');
-        $table->dropIndex('idx_rooms_uid_moderator');
+        if ($table->hasIndex('idx_rooms_uid')) {
+            $table->dropIndex('idx_rooms_uid');
+        }
+        if ($table->hasIndex('idx_rooms_uid_participant')) {
+            $table->dropIndex('idx_rooms_uid_participant');
+        }
+        if ($table->hasIndex('idx_rooms_uid_moderator')) {
+            $table->dropIndex('idx_rooms_uid_moderator');
+        }
     }
 }

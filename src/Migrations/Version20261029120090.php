@@ -38,6 +38,8 @@ final class Version20261029120090 extends AbstractMigration
         $table->modifyColumn('license_key', ['Type' => $textType, 'NotNull' => true]);
         $table->modifyColumn('url', ['Type' => $textType, 'NotNull' => true]);
         $table->modifyColumn('license', ['Type' => $textType, 'NotNull' => true]);
-        $table->dropIndex('idx_license_license_key');
+        if ($table->hasIndex('idx_license_license_key')) {
+            $table->dropIndex('idx_license_license_key');
+        }
     }
 }

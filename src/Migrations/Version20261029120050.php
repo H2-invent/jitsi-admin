@@ -38,6 +38,8 @@ final class Version20261029120050 extends AbstractMigration
         $table->modifyColumn('session_id', ['Type' => $textType, 'NotNull' => true]);
         $table->modifyColumn('caller_id', ['Type' => $textType, 'NotNull' => false]);
         $table->modifyColumn('show_name', ['Type' => $textType, 'NotNull' => false]);
-        $table->dropIndex('idx_caller_session_session_id');
+        if ($table->hasIndex('idx_caller_session_session_id')) {
+            $table->dropIndex('idx_caller_session_session_id');
+        }
     }
 }

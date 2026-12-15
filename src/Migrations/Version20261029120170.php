@@ -36,6 +36,8 @@ final class Version20261029120170 extends AbstractMigration
 
         $table->modifyColumn('participant_id', ['Type' => $textType, 'NotNull' => true]);
         $table->modifyColumn('participant_name', ['Type' => $textType, 'NotNull' => true]);
-        $table->dropIndex('idx_room_status_participant_participant_id');
+        if ($table->hasIndex('idx_room_status_participant_participant_id')) {
+            $table->dropIndex('idx_room_status_participant_participant_id');
+        }
     }
 }

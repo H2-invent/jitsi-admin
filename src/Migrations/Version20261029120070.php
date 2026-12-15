@@ -61,9 +61,17 @@ final class Version20261029120070 extends AbstractMigration
         $table->modifyColumn('own_room_uid', ['Type' => $textType, 'NotNull' => false]);
         $table->modifyColumn('indexer', ['Type' => $textType, 'NotNull' => false]);
         $table->modifyColumn('second_email', ['Type' => $textType, 'NotNull' => false]);
-        $table->dropIndex('idx_fos_user_email');
-        $table->dropIndex('idx_fos_user_username');
-        $table->dropIndex('idx_fos_user_uid');
-        $table->dropIndex('idx_fos_user_keycloak_id');
+        if ($table->hasIndex('idx_fos_user_email')) {
+            $table->dropIndex('idx_fos_user_email');
+        }
+        if ($table->hasIndex('idx_fos_user_username')) {
+            $table->dropIndex('idx_fos_user_username');
+        }
+        if ($table->hasIndex('idx_fos_user_uid')) {
+            $table->dropIndex('idx_fos_user_uid');
+        }
+        if ($table->hasIndex('idx_fos_user_keycloak_id')) {
+            $table->dropIndex('idx_fos_user_keycloak_id');
+        }
     }
 }
