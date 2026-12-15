@@ -35,11 +35,23 @@ final class Version20261028162409 extends AbstractMigration
 {
     public function getDescription(): string
     {
-        return 'Rotate legacy weak uids to UUID v4';
+        return '(DISABLED) Rotate legacy weak uids to UUID v4';
     }
 
     public function up(Schema $schema): void
     {
+        /*
+         * Note: This migration has been disabled because it converts existing room UIDs to UUID v4.
+         * There are 2 problems with this:
+         * 1) This breaks existing links embedded in emails.
+         * 2) This is a destructive operation that cannot be undone.
+         *
+         * Disabling this patch means:
+         * 1) Existing links embedded in emails will continue to work
+         * 2) UUIDs will be used for all newly created resources, the switchover becomes thus gradual.
+         */
+
+        /*
         $this->rotate(
             'rooms',
             'uid',
@@ -57,11 +69,12 @@ final class Version20261028162409 extends AbstractMigration
         $this->rotate('callout_session', 'uid');
         $this->rotate('lobby_waitung_user', 'uid');
         $this->rotate('caller_session', 'message_uid');
+        */
     }
 
     public function down(Schema $schema): void
     {
-        $this->throwIrreversibleMigrationException('The old weak uid values cannot be reconstructed.');
+        //$this->throwIrreversibleMigrationException('The old weak uid values cannot be reconstructed.');
     }
 
     private function rotate(
