@@ -10,6 +10,7 @@ label.serverKonferenz: Jitsi meet server
 label.roomDocuments: Documents of this conference
 label.roomDocumentsFiles: PDF files
 button.roomDocumentsUpload: Upload
+help.roomDocumentsDrop: Drag PDF files here or click to select them
 help.roomDocumentsEmpty: No documents have been uploaded yet.
 label.konferenzName: Conference name
 label.start: Start

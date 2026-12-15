@@ -20,7 +20,14 @@
             {% endif %}
             <div id="roomDocumentUpload">
                 {{ form_start(form) }}
-                {{ form_row(form.files) }}
+                <div class="border border-secondary rounded p-3 text-center mb-3 d-none" id="roomDocumentDropzone" role="button">
+                    <i class="fa-solid fa-cloud-arrow-up fa-2x d-block mb-2"></i>
+                    <span>{{ 'help.roomDocumentsDrop'|trans({}, 'form') }}</span>
+                </div>
+                <div id="roomDocumentPreview"></div>
+                <div id="roomDocumentFallback">
+                    {{ form_row(form.files) }}
+                </div>
                 {{ form_row(form.submit) }}
                 {{ form_end(form) }}
             </div>

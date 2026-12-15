@@ -90,7 +90,7 @@ class RoomDocumentControllerTest extends WebTestCase
 
         $fileName = $document->getFileName();
         self::assertNotNull($fileName);
-        $this->storedFileNames[] = $fileName;
+        $this->trackStoredFiles();
         self::assertTrue($this->storage()->fileExists($fileName));
         self::assertSame(self::PDF_CONTENT, $this->storage()->read($fileName));
     }
@@ -113,6 +113,68 @@ class RoomDocumentControllerTest extends WebTestCase
         $content = (string) $client->getResponse()->getContent();
         self::assertStringContainsString('Only PDF documents are allowed', $content);
         self::assertCount(0, $this->documents());
+    }
+
+    public function testUploadThroughDropzoneAnswersJson(): void
+    {
+        [$client, $room] = $this->loginModerator();
+
+        // Dropzone sends every file of one request as room_document_upload[files][n].
+        $client->request(
+            'POST',
+            $this->url('room_document_upload', $room),
+            ['room_document_upload' => ['_token' => $this->csrfToken($client, $room)]],
+            [
+                'room_document_upload' => [
+                    'files' => [0 => $this->pdf('Protokoll.pdf'), 1 => $this->pdf('Anhang.pdf')],
+                ],
+            ],
+            ['HTTP_X_REQUESTED_WITH' => 'XMLHttpRequest']
+        );
+
+        self::assertResponseIsSuccessful();
+        $payload = json_decode((string) $client->getResponse()->getContent(), true);
+        self::assertIsArray($payload);
+        self::assertTrue($payload['ok']);
+        self::assertCount(2, $payload['documents']);
+        self::assertSame('Protokoll.pdf', $payload['documents'][0]['name']);
+        self::assertSame('Anhang.pdf', $payload['documents'][1]['name']);
+        self::assertCount(2, $this->documents());
+        $this->trackStoredFiles();
+    }
+
+    public function testRejectedUploadAnswersJson(): void
+    {
+        [$client, $room] = $this->loginModerator();
+        $path = $this->uploadDir . '/notes.txt';
+        file_put_contents($path, "just a text file\n");
+        $file = new UploadedFile($path, 'notes.txt', 'text/plain', null, true);
+
+        $client->request(
+            'POST',
+            $this->url('room_document_upload', $room),
+            ['room_document_upload' => ['_token' => $this->csrfToken($client, $room)]],
+            ['room_document_upload' => ['files' => [0 => $file]]],
+            ['HTTP_X_REQUESTED_WITH' => 'XMLHttpRequest']
+        );
+
+        self::assertResponseIsSuccessful();
+        $payload = json_decode((string) $client->getResponse()->getContent(), true);
+        self::assertIsArray($payload);
+        self::assertFalse($payload['ok']);
+        self::assertSame('Only PDF documents are allowed', $payload['error']);
+        self::assertCount(0, $this->documents());
+    }
+
+    public function testDashboardLoadsTheDocumentUploadScript(): void
+    {
+        $client = static::createClient();
+        $client->loginUser($this->room()->getModerator());
+
+        $client->request('GET', $this->dashboardUrl());
+
+        self::assertResponseIsSuccessful();
+        self::assertSelectorExists('script[src*="documents"]');
     }
 
     public function testAnotherUserCannotOpenTheModal(): void
@@ -195,6 +257,21 @@ class RoomDocumentControllerTest extends WebTestCase
         file_put_contents($path, self::PDF_CONTENT);
 
         return new UploadedFile($path, $name, 'application/pdf', null, true);
+    }
+
+    private function dashboardUrl(): string
+    {
+        return static::getContainer()->get(UrlGeneratorInterface::class)->generate('dashboard');
+    }
+
+    private function trackStoredFiles(): void
+    {
+        foreach ($this->documents() as $document) {
+            $fileName = $document->getFileName();
+            if ($fileName !== null) {
+                $this->storedFileNames[] = $fileName;
+            }
+        }
     }
 
     private function storage(): FilesystemOperator

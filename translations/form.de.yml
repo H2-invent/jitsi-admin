@@ -11,6 +11,7 @@ label.serverKonferenz: Jitsi Meet Server
 label.roomDocuments: Dokumente dieser Konferenz
 label.roomDocumentsFiles: PDF-Dateien
 button.roomDocumentsUpload: Hochladen
+help.roomDocumentsDrop: PDF-Dateien hierher ziehen oder klicken zum Auswählen
 help.roomDocumentsEmpty: Es wurden noch keine Dokumente hochgeladen.
 label.konferenzName: Name der Konferenz
 label.start: Start
