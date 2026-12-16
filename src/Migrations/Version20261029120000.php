@@ -21,6 +21,7 @@ final class Version20261029120000 extends AbstractMigration
 
     public function up(Schema $schema): void
     {
+        /*
         $stringType = Type::getType(Types::STRING);
         $textType   = Type::getType(Types::TEXT);
 
@@ -129,10 +130,12 @@ final class Version20261029120000 extends AbstractMigration
         $this->addIndex($schema, 'room_status', 'jitsi_room_id', 'idx_room_status_jitsi_room_id');
         $this->addIndex($schema, 'room_status_participant', 'participant_id', 'idx_room_status_participant_participant_id');
         $this->addIndex($schema, 'license', 'license_key', 'idx_license_license_key');
+        */
     }
 
     public function down(Schema $schema): void
     {
+        /*
         $textType = Type::getType(Types::TEXT);
 
         foreach ($this->varcharColumns() as [$table, $column, $notNull]) {
@@ -144,8 +147,10 @@ final class Version20261029120000 extends AbstractMigration
         foreach ($this->indexes() as [$table, $column, $indexName]) {
             $schema->getTable($table)->dropIndex($indexName);
         }
+        */
     }
 
+    /*
     private function modifyColumn(
         Schema $schema,
         string $table,
@@ -165,9 +170,6 @@ final class Version20261029120000 extends AbstractMigration
         $schema->getTable($table)->addIndex([$column], $indexName);
     }
 
-    /**
-     * @return array<int, array{0: string, 1: string, 2: bool}>
-     */
     private function varcharColumns(): array
     {
         return [
@@ -245,9 +247,6 @@ final class Version20261029120000 extends AbstractMigration
         ];
     }
 
-    /**
-     * @return array<int, array{0: string, 1: string, 2: bool}>
-     */
     private function textColumns(): array
     {
         return [
@@ -264,9 +263,6 @@ final class Version20261029120000 extends AbstractMigration
         ];
     }
 
-    /**
-     * @return array<int, array{0: string, 1: string, 2: string}>
-     */
     private function indexes(): array
     {
         return [
@@ -291,4 +287,5 @@ final class Version20261029120000 extends AbstractMigration
             ['license', 'license_key', 'idx_license_license_key'],
         ];
     }
+    */
 }
