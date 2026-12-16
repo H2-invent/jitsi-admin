@@ -2620,6 +2620,10 @@ Ihre E-Mail-Adresse: {email}</target>
         <source>Recording</source>
         <target state="needs-translation">Recording</target>
       </trans-unit>
+      <trans-unit id="dK7.mQ2" resname="Dokumente">
+        <source>Dokumente</source>
+        <target state="translated">ドキュメント</target>
+      </trans-unit>
     </body>
   </file>
 </xliff>

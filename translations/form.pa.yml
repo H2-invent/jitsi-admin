@@ -7,6 +7,11 @@ label.emailModerator: E-Mail-Adresse des Organisators eingeben
 help.emailTextfeld: Es können mehrere E-Mail-Adressen auf einmal hinzugefügt werden. Bitte jede E-Mail-Adresse in eine eigene Zeile schreiben.
 label.organisatorhinzufuegen: Organisator hinzufügen
 label.serverKonferenz: Jitsi Meet Server
+label.roomDocuments: ਇਸ ਕਾਨਫਰੰਸ ਦੇ ਦਸਤਾਵੇਜ਼
+label.roomDocumentsFiles: PDF ਫਾਈਲਾਂ
+button.roomDocumentsUpload: ਅੱਪਲੋਡ
+help.roomDocumentsDrop: PDF ਫਾਈਲਾਂ ਇੱਥੇ ਖਿੱਚੋ ਜਾਂ ਚੁਣਨ ਲਈ ਕਲਿੱਕ ਕਰੋ
+help.roomDocumentsEmpty: ਹਾਲੇ ਕੋਈ ਦਸਤਾਵੇਜ਼ ਅੱਪਲੋਡ ਨਹੀਂ ਹੋਇਆ।
 label.konferenzName: Name der Konferenz
 label.start: Start
 label.dauerKonferenz: Dauer der Konferenz

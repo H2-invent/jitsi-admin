@@ -2627,6 +2627,10 @@ Su dirección de correo electrónico: {email}</target>
         <source>Fehler beim Speichern der Hot Standby Einstellung</source>
         <target state="translated">Error al guardar la configuración de Hot Standby</target>
       </trans-unit>
+      <trans-unit id="dK7.mQ2" resname="Dokumente">
+        <source>Dokumente</source>
+        <target state="translated">Documentos</target>
+      </trans-unit>
     </body>
   </file>
 </xliff>

@@ -7,6 +7,11 @@ label.emailModerator: Nhập địa chỉ email công ty
 help.emailTextfeld: Nhiều địa chỉ email có thể được thêm vào cùng một lúc. Mỗi địa chỉ email phải được viết trên một dòng mới.
 label.organisatorhinzufuegen: Thêm tổ chức
 label.serverKonferenz: Máy chủ Jitsi
+label.roomDocuments: Tài liệu của hội nghị này
+label.roomDocumentsFiles: Tệp PDF
+button.roomDocumentsUpload: Tải lên
+help.roomDocumentsDrop: Kéo tệp PDF vào đây hoặc nhấp để chọn
+help.roomDocumentsEmpty: Chưa có tài liệu nào được tải lên.
 label.konferenzName: Tên hội nghị
 label.start: Bắt đầu
 label.dauerKonferenz: Thời lượng của hội nghị
