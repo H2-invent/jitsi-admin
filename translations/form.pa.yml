@@ -12,6 +12,7 @@ label.roomDocumentsFiles: PDF ਫਾਈਲਾਂ
 button.roomDocumentsUpload: ਅੱਪਲੋਡ
 help.roomDocumentsDrop: PDF ਫਾਈਲਾਂ ਇੱਥੇ ਖਿੱਚੋ ਜਾਂ ਚੁਣਨ ਲਈ ਕਲਿੱਕ ਕਰੋ
 help.roomDocumentsEmpty: ਹਾਲੇ ਕੋਈ ਦਸਤਾਵੇਜ਼ ਅੱਪਲੋਡ ਨਹੀਂ ਹੋਇਆ।
+button.roomDocumentsShow: ਦਸਤਾਵੇਜ਼ ਦਿਖਾਓ
 label.konferenzName: Name der Konferenz
 label.start: Start
 label.dauerKonferenz: Dauer der Konferenz

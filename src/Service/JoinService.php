@@ -42,7 +42,7 @@ class JoinService
         $room = $this->em->getRepository(Rooms::class)->findOneBy(['uid' => $search['uid']]);
         $user = $this->em->getRepository(User::class)->findOneBy(['email' => $search['email']]);
 
-        if (!$room || !in_array($user, $room->getUser()->toArray())) {
+        if (!$room || !$this->isParticipant($room, $search['email'] ?? null)) {
             $snack = $this->translator->trans(
                 'Fehler: Ihre E-Mail-Adresse ist nicht in der Teilnehmendenliste! Bitte kontaktieren Sie den Moderator, damit dieser Sie zu der Konferenz einlädt.'
             );
@@ -97,6 +97,21 @@ class JoinService
         }
 
         return null;
+    }
+
+    /**
+     * A participant is a user account whose e-mail is on the participant list of the
+     * conference. Shared with the document gate so both accept exactly the same people.
+     */
+    public function isParticipant(Rooms $room, ?string $email): bool
+    {
+        if (!$email) {
+            return false;
+        }
+
+        $user = $this->em->getRepository(User::class)->findOneBy(['email' => $email]);
+
+        return $user !== null && $room->getUser()->contains($user);
     }
 
     /**

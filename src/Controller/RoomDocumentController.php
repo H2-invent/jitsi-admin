@@ -6,8 +6,10 @@ namespace App\Controller;
 
 use App\Entity\RoomDocument;
 use App\Entity\Rooms;
+use App\Form\Type\RoomDocumentParticipantType;
 use App\Form\Type\RoomDocumentUploadType;
 use App\Helper\JitsiAdminController;
+use App\Service\JoinService;
 use App\Service\RoomDocumentService;
 use App\Service\Theme\ThemeService;
 use App\UtilsHelper;
@@ -19,6 +21,7 @@ use Symfony\Component\HttpFoundation\File\UploadedFile;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException;
+use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
@@ -80,6 +83,66 @@ class RoomDocumentController extends JitsiAdminController
         }
 
         return $this->uploadResponse($isUpload, true, 'Documents successfully uploaded', $documents);
+    }
+
+    #[Route(path: '/documents/{uid}', name: 'room_document_participant', methods: ['GET', 'POST'])]
+    public function participant(Request $request, string $uid, JoinService $joinService): Response
+    {
+        if (!$this->themeService->getApplicationProperties('LAF_ROOM_DOCUMENTS_FUNCTION')) {
+            // Anonymous visitors must not be bounced to the login page for a feature
+            // that does not exist on this installation.
+            throw new NotFoundHttpException('This function is not allowed here');
+        }
+
+        $room = $this->doctrine->getRepository(Rooms::class)->findOneBy(['uid' => $uid]);
+        if (!$room) {
+            throw new NotFoundHttpException('This conference does not exist');
+        }
+
+        $session = $request->getSession();
+        $isOpenConference = (bool) $room->getTotalOpenRooms() || $room->getPersistantRoom() === true;
+        $snack = null;
+
+        $form = $this->createForm(RoomDocumentParticipantType::class);
+        $form->handleRequest($request);
+        if ($form->isSubmitted() && $form->isValid()) {
+            /** @var string $email */
+            $email = $form->get('email')->getData();
+            if ($joinService->isParticipant($room, $email)) {
+                $session->set($this->accessKey($room), $email);
+
+                return $this->redirectToRoute('room_document_participant', ['uid' => $uid]);
+            }
+
+            // Same wording as the join flow, so it is already translated everywhere.
+            $snack = $this->translator->trans(
+                'Fehler: Ihre E-Mail-Adresse ist nicht in der Teilnehmendenliste!'
+                . ' Bitte kontaktieren Sie den Moderator, damit dieser Sie zu der Konferenz einlädt.'
+            );
+        }
+
+        $hasAccess = $isOpenConference || $session->get($this->accessKey($room)) !== null;
+
+        return $this->render(
+            'room_document/participant.html.twig',
+            [
+                'room' => $room,
+                'form' => $form->createView(),
+                'isOpenConference' => $isOpenConference,
+                'hasAccess' => $hasAccess,
+                'snack' => $snack,
+                'documents' => $hasAccess ? $room->getDocuments() : [],
+            ]
+        );
+    }
+
+    /**
+     * The gate remembers only the conference access of this browser session; the
+     * document download reads it back.
+     */
+    private function accessKey(Rooms $room): string
+    {
+        return 'roomDocumentsAccess_' . $room->getId();
     }
 
     /**
