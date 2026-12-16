@@ -52,6 +52,7 @@ class RoomDocumentControllerTest extends WebTestCase
             unlink($file);
         }
         rmdir($this->uploadDir);
+        $this->setRoomDocumentsFlag(true);
 
         parent::tearDown();
     }
@@ -269,6 +270,36 @@ class RoomDocumentControllerTest extends WebTestCase
         self::assertSelectorNotExists('a[href$="' . $this->url('room_document_modal', $room) . '"]');
     }
 
+    public function testFeatureFlagHidesTheDocumentsEntry(): void
+    {
+        $this->setRoomDocumentsFlag(false);
+        $client = static::createClient();
+        $room = $this->futureRoom();
+        $client->loginUser($room->getModerator());
+
+        $client->request('GET', $this->dashboardUrl());
+
+        self::assertResponseIsSuccessful();
+        self::assertStringContainsString((string) $room->getName(), (string) $client->getResponse()->getContent());
+        self::assertSelectorNotExists('a[href$="' . $this->url('room_document_modal', $room) . '"]');
+    }
+
+    public function testFeatureFlagDisablesTheRoutes(): void
+    {
+        $this->setRoomDocumentsFlag(false);
+        $client = static::createClient();
+        $room = $this->futureRoom();
+        $client->loginUser($room->getModerator());
+
+        $client->request('GET', $this->url('room_document_modal', $room));
+        self::assertResponseStatusCodeSame(Response::HTTP_FORBIDDEN);
+
+        $client->request('POST', $this->url('room_document_upload', $room));
+        self::assertResponseStatusCodeSame(Response::HTTP_FORBIDDEN);
+
+        self::assertCount(0, $this->documents());
+    }
+
     public function testAnotherUserCannotOpenTheModal(): void
     {
         $client = static::createClient();
@@ -349,6 +380,14 @@ class RoomDocumentControllerTest extends WebTestCase
         file_put_contents($path, self::PDF_CONTENT);
 
         return new UploadedFile($path, $name, 'application/pdf', null, true);
+    }
+
+    private function setRoomDocumentsFlag(bool $enabled): void
+    {
+        $value = $enabled ? '1' : '0';
+        $_ENV['LAF_ROOM_DOCUMENTS_FUNCTION'] = $value;
+        $_SERVER['LAF_ROOM_DOCUMENTS_FUNCTION'] = $value;
+        putenv('LAF_ROOM_DOCUMENTS_FUNCTION=' . $value);
     }
 
     private function futureRoom(): Rooms

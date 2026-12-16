@@ -7,6 +7,11 @@ label.emailModerator: Digite o endereço de email do organizador
 help.emailTextfeld: Mais de um endereço pode ser inserido por vez. Cada endereço de e-mail precisa estar em uma nova linha.
 label.organisatorhinzufuegen: Adicionar organizador
 label.serverKonferenz: Servidor Jitsi Meet
+label.roomDocuments: Documentos desta conferência
+label.roomDocumentsFiles: Arquivos PDF
+button.roomDocumentsUpload: Enviar
+help.roomDocumentsDrop: Arraste os arquivos PDF para aqui ou clique para selecionar
+help.roomDocumentsEmpty: Ainda não foram enviados documentos.
 label.konferenzName: Nome da conferência
 label.start: Iniciar
 label.dauerKonferenz: Duração da conferência

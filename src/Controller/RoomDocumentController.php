@@ -9,6 +9,7 @@ use App\Entity\Rooms;
 use App\Form\Type\RoomDocumentUploadType;
 use App\Helper\JitsiAdminController;
 use App\Service\RoomDocumentService;
+use App\Service\Theme\ThemeService;
 use App\UtilsHelper;
 use Doctrine\Persistence\ManagerRegistry;
 use Psr\Log\LoggerInterface;
@@ -29,6 +30,7 @@ class RoomDocumentController extends JitsiAdminController
         LoggerInterface                      $logger,
         ParameterBagInterface                $parameterBag,
         private readonly RoomDocumentService $roomDocumentService,
+        private readonly ThemeService        $themeService,
     ) {
         parent::__construct($managerRegistry, $translator, $logger, $parameterBag);
     }
@@ -101,6 +103,10 @@ class RoomDocumentController extends JitsiAdminController
 
     private function denyUnlessDocumentsAllowed(Rooms $room): void
     {
+        if (!$this->themeService->getApplicationProperties('LAF_ROOM_DOCUMENTS_FUNCTION')) {
+            throw $this->createAccessDeniedException();
+        }
+
         // The documents of a series are provided elsewhere, so neither its terms
         // nor its prototype offer any.
         $isSeries = $room->getRepeater() !== null || $room->getRepeaterProtoype() !== null;

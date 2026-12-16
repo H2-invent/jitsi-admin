@@ -2678,6 +2678,10 @@ Ihre E-Mail-Adresse: {email}</target>
         <source>Fehler beim Speichern der Hot Standby Einstellung</source>
         <target state="translated">Fehler beim Speichern der Hot Standby Einstellung</target>
       </trans-unit>
+      <trans-unit id="dK7.mQ2" resname="Dokumente">
+        <source>Dokumente</source>
+        <target state="translated">Dokumente</target>
+      </trans-unit>
     </body>
   </file>
 </xliff>

@@ -7,6 +7,11 @@ label.emailModerator: Введите адрес электронной почт�
 help.emailTextfeld: Одновременно можно добавить несколько адресов электронной почты. Каждый адрес нужно писать с новой строки.
 label.organisatorhinzufuegen: Добавить организатора
 label.serverKonferenz: Сервер Jitsi Meet
+label.roomDocuments: Документы этой конференции
+label.roomDocumentsFiles: PDF-файлы
+button.roomDocumentsUpload: Загрузить
+help.roomDocumentsDrop: Перетащите PDF-файлы сюда или нажмите, чтобы выбрать
+help.roomDocumentsEmpty: Документы ещё не загружены.
 label.konferenzName: Название конференции
 label.start: Начать
 label.dauerKonferenz: Продолжительность конференции
