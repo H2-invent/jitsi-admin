@@ -21,7 +21,7 @@
                         <ul class="list-group" id="roomDocumentParticipantList">
                             {% for document in documents %}
                                 <li class="list-group-item d-flex justify-content-between align-items-center">
-                                    <span>{{ document.originalName }}</span>
+                                    <a href="{{ path('room_document_download', {'uid': room.uid, 'document': document.id}) }}">{{ document.originalName }}</a>
                                     <span class="text-muted small">{{ (document.size / 1024)|round(1) }} KB</span>
                                 </li>
                             {% endfor %}

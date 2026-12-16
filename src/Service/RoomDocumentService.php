@@ -82,6 +82,25 @@ class RoomDocumentService
         return ServiceResult::success($documents);
     }
 
+    /**
+     * Opens the stored file of a document for a streaming download.
+     */
+    public function readStream(RoomDocument $document): ServiceResult
+    {
+        $fileName = $document->getFileName();
+        if ($fileName === null) {
+            return ServiceResult::failure(RoomDocumentError::FILE_MISSING);
+        }
+
+        try {
+            $stream = $this->roomDocumentsFsFilesystem->readStream($fileName);
+        } catch (Throwable) {
+            return ServiceResult::failure(RoomDocumentError::FILE_MISSING);
+        }
+
+        return ServiceResult::success($stream);
+    }
+
     public function delete(RoomDocument $document): ServiceResult
     {
         $fileName = $document->getFileName();
