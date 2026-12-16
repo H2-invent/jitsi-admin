@@ -15,6 +15,7 @@ class RemoveRoomService
         private readonly UserService            $userService,
         private readonly LoggerInterface        $logger,
         private readonly ProvisionerService     $provisionerService,
+        private readonly RoomDocumentService    $roomDocumentService,
     ) {
     }
 
@@ -22,6 +23,9 @@ class RemoveRoomService
     public function deleteRoom(Rooms $room): bool
     {
         try {
+            // The files of the documents are not part of the database cascade.
+            $this->roomDocumentService->deleteAll($room);
+
             foreach ($room->getUser() as $user) {
                 if (!$room->getRepeater()) {
                     $this->userService->removeRoom($user, $room);

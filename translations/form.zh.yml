@@ -13,6 +13,7 @@ button.roomDocumentsUpload: 上传
 help.roomDocumentsDrop: 将 PDF 文件拖到此处，或点击选择
 help.roomDocumentsEmpty: 尚未上传任何文档。
 button.roomDocumentsShow: 显示文档
+button.roomDocumentsRemove: 删除文档
 label.konferenzName: 会议名称
 label.start: 开始
 label.dauerKonferenz: 会议持续时间

@@ -64,12 +64,12 @@ class RoomDocumentController extends JitsiAdminController
         $form = $this->uploadForm($room);
         $form->handleRequest($request);
         if (!$form->isSubmitted() || !$form->isValid()) {
-            return $this->uploadResponse($isUpload, false, 'The upload could not be processed');
+            return $this->respond($isUpload, false, 'The upload could not be processed');
         }
 
         $result = $this->roomDocumentService->upload($room, $this->uploadedFiles($form));
         if (!$result->isSuccess()) {
-            return $this->uploadResponse($isUpload, false, (string) $result->getErrorType()->value);
+            return $this->respond($isUpload, false, (string) $result->getErrorType()->value);
         }
 
         $documents = [];
@@ -84,7 +84,29 @@ class RoomDocumentController extends JitsiAdminController
             ];
         }
 
-        return $this->uploadResponse($isUpload, true, 'Documents successfully uploaded', $documents);
+        return $this->respond($isUpload, true, 'Documents successfully uploaded', $documents);
+    }
+
+    #[Route(path: '/room/documents/remove/{document}', name: 'room_document_remove', methods: ['POST'])]
+    public function remove(RoomDocument $document, Request $request): Response
+    {
+        $room = $document->getRoom();
+        if (!$room) {
+            throw new NotFoundHttpException('This document does not exist');
+        }
+        $this->denyUnlessDocumentsAllowed($room);
+
+        $isAjax = $request->isXmlHttpRequest();
+        if (!$this->isCsrfTokenValid('room_document_remove' . $document->getId(), (string) $request->get('_token'))) {
+            return $this->respond($isAjax, false, 'The document could not be deleted');
+        }
+
+        $result = $this->roomDocumentService->delete($document);
+        if (!$result->isSuccess()) {
+            return $this->respond($isAjax, false, (string) $result->getErrorType()->value);
+        }
+
+        return $this->respond($isAjax, true, 'Document successfully deleted');
     }
 
     #[Route(path: '/documents/{uid}', name: 'room_document_participant', methods: ['GET', 'POST'])]
@@ -211,9 +233,9 @@ class RoomDocumentController extends JitsiAdminController
     /**
      * @param array<int, array{name: string, size: int}> $documents
      */
-    private function uploadResponse(bool $isUpload, bool $success, string $message, array $documents = []): Response
+    private function respond(bool $isAjax, bool $success, string $message, array $documents = []): Response
     {
-        if ($isUpload) {
+        if ($isAjax) {
             $payload = ['ok' => $success, 'documents' => $documents];
             if (!$success) {
                 $payload['error'] = $message;
