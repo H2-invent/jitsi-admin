@@ -12,6 +12,7 @@ label.roomDocumentsFiles: PDFファイル
 button.roomDocumentsUpload: アップロード
 help.roomDocumentsDrop: PDFファイルをここにドラッグするか、クリックして選択してください
 help.roomDocumentsEmpty: まだドキュメントがアップロードされていません。
+button.roomDocumentsShow: ドキュメントを表示
 label.konferenzName: 会議の名前
 label.start: 開始
 label.dauerKonferenz: 会議の時間

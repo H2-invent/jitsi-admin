@@ -12,6 +12,7 @@ label.roomDocumentsFiles: Fichiers PDF
 button.roomDocumentsUpload: Téléverser
 help.roomDocumentsDrop: Glissez ici les fichiers PDF ou cliquez pour les sélectionner
 help.roomDocumentsEmpty: Aucun document n'a encore été téléversé.
+button.roomDocumentsShow: Afficher les documents
 label.konferenzName: Nom de la conférence
 label.start: Démarrer
 label.dauerKonferenz: Durée de la conférence

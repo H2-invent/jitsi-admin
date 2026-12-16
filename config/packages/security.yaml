@@ -46,4 +46,5 @@ security:
         - { path: /room/lobby/, role: PUBLIC_ACCESS  }
         - { path: /room/, role: ROLE_USER }
         - { path: /join, role: PUBLIC_ACCESS }
+        - { path: /documents/, role: PUBLIC_ACCESS  }
         - { path: /server/, role: ROLE_USER }

@@ -300,6 +300,109 @@ class RoomDocumentControllerTest extends WebTestCase
         self::assertCount(0, $this->documents());
     }
 
+    public function testParticipantGateAsksForTheEmail(): void
+    {
+        $client = static::createClient();
+        $client->request('GET', $this->participantUrl($this->room()));
+
+        self::assertResponseIsSuccessful();
+        self::assertSelectorExists('input[name="room_document_participant[email]"]');
+        self::assertSelectorNotExists('#roomDocumentParticipantList');
+    }
+
+    public function testParticipantGateShowsTheDocumentsForAParticipant(): void
+    {
+        $client = static::createClient();
+        $room = $this->room();
+        $this->documentFor($room);
+
+        $crawler = $client->request('GET', $this->participantUrl($room));
+        self::assertResponseIsSuccessful();
+        $token = $crawler->filter('input[name="room_document_participant[_token]"]')->attr('value');
+        self::assertNotNull($token);
+
+        $client->request(
+            'POST',
+            $this->participantUrl($room),
+            [
+            'room_document_participant' => [
+                'email' => $this->participantEmail($room),
+                '_token' => $token,
+            ],
+            ]
+        );
+
+        self::assertResponseRedirects($this->participantUrl($room));
+        $client->followRedirect();
+
+        self::assertResponseIsSuccessful();
+        self::assertSelectorExists('#roomDocumentParticipantList');
+        self::assertSelectorNotExists('input[name="room_document_participant[email]"]');
+        self::assertStringContainsString('Protokoll.pdf', (string) $client->getResponse()->getContent());
+    }
+
+    public function testParticipantGateRejectsAnUnknownEmail(): void
+    {
+        $client = static::createClient();
+        $room = $this->room();
+        $this->documentFor($room);
+
+        $crawler = $client->request('GET', $this->participantUrl($room));
+        $token = $crawler->filter('input[name="room_document_participant[_token]"]')->attr('value');
+        self::assertNotNull($token);
+
+        $client->request(
+            'POST',
+            $this->participantUrl($room),
+            [
+            'room_document_participant' => [
+                'email' => 'not-a-participant@example.com',
+                '_token' => $token,
+            ],
+            ]
+        );
+
+        self::assertResponseIsSuccessful();
+        self::assertSelectorExists('#roomDocumentParticipantSnack');
+        self::assertSelectorNotExists('#roomDocumentParticipantList');
+    }
+
+    public function testParticipantGateIsOpenForOpenConferences(): void
+    {
+        $client = static::createClient();
+        $room = $this->room();
+        $room->setTotalOpenRooms(true);
+        static::getContainer()->get(EntityManagerInterface::class)->flush();
+        $this->documentFor($room);
+
+        $client->request('GET', $this->participantUrl($room));
+
+        self::assertResponseIsSuccessful();
+        self::assertSelectorExists('#roomDocumentParticipantList');
+        self::assertSelectorNotExists('input[name="room_document_participant[email]"]');
+    }
+
+    public function testParticipantGateRejectsAnUnknownConference(): void
+    {
+        $client = static::createClient();
+        $url = static::getContainer()->get(UrlGeneratorInterface::class)
+            ->generate('room_document_participant', ['uid' => 'there-is-no-such-conference']);
+
+        $client->request('GET', $url);
+
+        self::assertResponseStatusCodeSame(Response::HTTP_NOT_FOUND);
+    }
+
+    public function testParticipantGateIsDisabledByTheFeatureFlag(): void
+    {
+        $this->setRoomDocumentsFlag(false);
+        $client = static::createClient();
+
+        $client->request('GET', $this->participantUrl($this->room()));
+
+        self::assertResponseStatusCodeSame(Response::HTTP_NOT_FOUND);
+    }
+
     public function testAnotherUserCannotOpenTheModal(): void
     {
         $client = static::createClient();
@@ -326,6 +429,38 @@ class RoomDocumentControllerTest extends WebTestCase
     /**
      * @return array{KernelBrowser, Rooms}
      */
+    private function participantUrl(Rooms $room): string
+    {
+        return static::getContainer()->get(UrlGeneratorInterface::class)
+            ->generate('room_document_participant', ['uid' => $room->getUid()]);
+    }
+
+    private function participantEmail(Rooms $room): string
+    {
+        $participant = $room->getUser()->first();
+        self::assertInstanceOf(User::class, $participant);
+        $email = $participant->getEmail();
+        self::assertIsString($email);
+
+        return $email;
+    }
+
+    private function documentFor(Rooms $room): RoomDocument
+    {
+        $manager  = static::getContainer()->get(EntityManagerInterface::class);
+        $document = new RoomDocument();
+        $document->setRoom($room);
+        $document->setOriginalName('Protokoll.pdf');
+        $document->setFileName(uniqid('doc_', true) . '.pdf');
+        $document->setMimeType('application/pdf');
+        $document->setSize(2048);
+        $document->setCreatedAt(new DateTimeImmutable());
+        $manager->persist($document);
+        $manager->flush();
+
+        return $document;
+    }
+
     private function loginModerator(): array
     {
         $client = static::createClient();
