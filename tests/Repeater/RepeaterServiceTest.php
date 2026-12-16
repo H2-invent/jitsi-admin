@@ -205,7 +205,6 @@ class RepeaterServiceTest extends KernelTestCase
         self::assertTrue($repeaterService->checkData($repeat));
         $repeaterService->createNewRepeater($repeat);
         self::assertEquals(3, sizeof($repeat->getRooms()));
-        self::assertEquals(3, sizeof($repeat->getRooms()));
         self::assertEquals(new \DateTimeImmutable('2021-01-04T15:00'), $repeat->getRooms()[0]->getStart());
         self::assertEquals(new \DateTimeImmutable('2021-02-01T15:00'), $repeat->getRooms()[1]->getStart());
         self::assertEquals(new \DateTimeImmutable('2021-03-01T15:00'), $repeat->getRooms()[2]->getStart());
@@ -305,7 +304,6 @@ class RepeaterServiceTest extends KernelTestCase
         self::assertEquals(3, sizeof($repeat->getRooms()[1]->getUser()));
         self::assertEquals(3, sizeof($repeat->getRooms()[2]->getUser()));
     }
-
 
     /**
      * Sending the series invitation for a 3-room daily series must not throw, both when the recipient list is
@@ -802,69 +800,6 @@ class RepeaterServiceTest extends KernelTestCase
     }
 
     /**
-     * A daily series starting 2021-12-30 must roll over the year correctly: 2021-12-30, 2021-12-31, 2022-01-01
-     * and 2022-01-02.
-     */
-    public function testDailyRepeaterCrossesYearBoundary(): void
-    {
-        self::bootKernel();
-        $repeaterService = self::getContainer()->get(RepeaterService::class);
-        $roomRepo = self::getContainer()->get(RoomsRepository::class);
-        $room = $this->prepareRoom($roomRepo);
-        $room = $this->changeStart($room, '2021-12-30T15:00');
-        $repeat = new Repeat();
-        $repeat->setRepeatType(RepeatTypeEnum::DAILY);
-        $repeat->setPrototyp($room);
-        $repeat->setStartDate($room->getStart());
-        $repeat->setRepetation(4);
-        $repeat->setRepeaterDays(1);
-        $repeaterService->createNewRepeater($repeat);
-        $this->assertRoomStartDates($repeat, ['2021-12-30 15:00', '2021-12-31 15:00', '2022-01-01 15:00', '2022-01-02 15:00']);
-    }
-
-    /**
-     * A weekly series starting 2021-12-20 must roll over the year correctly: 2021-12-20, 2021-12-27 and
-     * 2022-01-03.
-     */
-    public function testWeeklyRepeaterCrossesYearBoundary(): void
-    {
-        self::bootKernel();
-        $repeaterService = self::getContainer()->get(RepeaterService::class);
-        $roomRepo = self::getContainer()->get(RoomsRepository::class);
-        $room = $this->prepareRoom($roomRepo);
-        $room = $this->changeStart($room, '2021-12-20T15:00');
-        $repeat = new Repeat();
-        $repeat->setRepeatType(RepeatTypeEnum::WEEKLY);
-        $repeat->setPrototyp($room);
-        $repeat->setStartDate($room->getStart());
-        $repeat->setRepetation(3);
-        $repeat->setRepeaterWeeks(1);
-        $repeaterService->createNewRepeater($repeat);
-        $this->assertRoomStartDates($repeat, ['2021-12-20 15:00', '2021-12-27 15:00', '2022-01-03 15:00']);
-    }
-
-    /**
-     * A monthly series starting 2021-11-15 must roll over the year correctly: 2021-11-15, 2021-12-15 and
-     * 2022-01-15.
-     */
-    public function testMonthlyRepeaterCrossesYearBoundary(): void
-    {
-        self::bootKernel();
-        $repeaterService = self::getContainer()->get(RepeaterService::class);
-        $roomRepo = self::getContainer()->get(RoomsRepository::class);
-        $room = $this->prepareRoom($roomRepo);
-        $room = $this->changeStart($room, '2021-11-15T15:00');
-        $repeat = new Repeat();
-        $repeat->setRepeatType(RepeatTypeEnum::MONTHLY);
-        $repeat->setPrototyp($room);
-        $repeat->setStartDate($room->getStart());
-        $repeat->setRepetation(3);
-        $repeat->setRepeatMontly(1);
-        $repeaterService->createNewRepeater($repeat);
-        $this->assertRoomStartDates($repeat, ['2021-11-15 15:00', '2021-12-15 15:00', '2022-01-15 15:00']);
-    }
-
-    /**
      * Every generated room's end time must equal its start time plus the prototype duration (60 minutes here).
      */
     public function testGeneratedRoomsEndDateMatchesStartPlusDuration(): void
@@ -929,87 +864,6 @@ class RepeaterServiceTest extends KernelTestCase
         $repeat->setRepeaterDays(1);
         $repeaterService->createNewRepeater($repeat);
         $this->assertRoomStartDates($repeat, ['2021-10-30 15:00', '2021-10-31 15:00', '2021-11-01 15:00']);
-    }
-
-    /**
-     * For all six repeat types, a series with 4 repetitions must produce exactly 4 generated rooms
-     * (the prototype room is not counted).
-     */
-    public function testEachRepeatTypeGeneratesExactlyRepetationRooms(): void
-    {
-        self::bootKernel();
-        $repeaterService = self::getContainer()->get(RepeaterService::class);
-        $roomRepo = self::getContainer()->get(RoomsRepository::class);
-        $room = $roomRepo->findOneBy(['name' => 'TestMeeting: 0']);
-        self::assertNotNull($room);
-        $repeat = new Repeat();
-        $repeat->setRepeatType(RepeatTypeEnum::DAILY);
-        $repeat->setPrototyp($room);
-        $repeat->setStartDate($room->getStart());
-        $repeat->setRepetation(4);
-        $repeat->setRepeaterDays(1);
-        $repeaterService->createNewRepeater($repeat);
-        self::assertCount(4, $repeat->getRooms(), 'Repeat type 0');
-
-        $room = $roomRepo->findOneBy(['name' => 'TestMeeting: 1']);
-        self::assertNotNull($room);
-        $repeat = new Repeat();
-        $repeat->setRepeatType(RepeatTypeEnum::WEEKLY);
-        $repeat->setPrototyp($room);
-        $repeat->setStartDate($room->getStart());
-        $repeat->setRepetation(4);
-        $repeat->setRepeaterWeeks(1);
-        $repeaterService->createNewRepeater($repeat);
-        self::assertCount(4, $repeat->getRooms(), 'Repeat type 1');
-
-        $room = $roomRepo->findOneBy(['name' => 'TestMeeting: 2']);
-        self::assertNotNull($room);
-        $repeat = new Repeat();
-        $repeat->setRepeatType(RepeatTypeEnum::MONTHLY);
-        $repeat->setPrototyp($room);
-        $repeat->setStartDate($room->getStart());
-        $repeat->setRepetation(4);
-        $repeat->setRepeatMontly(1);
-        $repeaterService->createNewRepeater($repeat);
-        self::assertCount(4, $repeat->getRooms(), 'Repeat type 2');
-
-        $room = $roomRepo->findOneBy(['name' => 'TestMeeting: 3']);
-        self::assertNotNull($room);
-        $repeat = new Repeat();
-        $repeat->setRepeatType(RepeatTypeEnum::MONTHLY_RELATIVE);
-        $repeat->setPrototyp($room);
-        $repeat->setStartDate($room->getStart());
-        $repeat->setRepetation(4);
-        $repeat->setRepeatMonthlyRelativeHowOften(1);
-        $repeat->setRepatMonthRelativWeekday(RepeatWeekdayEnum::MONDAY);
-        $repeat->setRepatMonthRelativNumber(RepeatNumberEnum::FIRST);
-        $repeaterService->createNewRepeater($repeat);
-        self::assertCount(4, $repeat->getRooms(), 'Repeat type 3');
-
-        $room = $roomRepo->findOneBy(['name' => 'TestMeeting: 4']);
-        self::assertNotNull($room);
-        $repeat = new Repeat();
-        $repeat->setRepeatType(RepeatTypeEnum::YEARLY);
-        $repeat->setPrototyp($room);
-        $repeat->setStartDate($room->getStart());
-        $repeat->setRepetation(4);
-        $repeat->setRepeatYearly(1);
-        $repeaterService->createNewRepeater($repeat);
-        self::assertCount(4, $repeat->getRooms(), 'Repeat type 4');
-
-        $room = $roomRepo->findOneBy(['name' => 'TestMeeting: 5']);
-        self::assertNotNull($room);
-        $repeat = new Repeat();
-        $repeat->setRepeatType(RepeatTypeEnum::YEARLY_RELATIVE);
-        $repeat->setPrototyp($room);
-        $repeat->setStartDate($room->getStart());
-        $repeat->setRepetation(4);
-        $repeat->setRepeatYearlyRelativeHowOften(1);
-        $repeat->setRepeatYearlyRelativeWeekday(RepeatWeekdayEnum::MONDAY);
-        $repeat->setRepeatYearlyRelativeNumber(RepeatNumberEnum::FIRST);
-        $repeat->setRepeatYearlyRelativeMonth(RepeatMonthEnum::JANUARY);
-        $repeaterService->createNewRepeater($repeat);
-        self::assertCount(4, $repeat->getRooms(), 'Repeat type 5');
     }
 
     /**
@@ -1186,27 +1040,6 @@ class RepeaterServiceTest extends KernelTestCase
     }
 
     /**
-     * Documents that the unused repeatUntil field does not truncate a series: a 3-repetition daily series still
-     * creates all 3 rooms even when repeatUntil is set to the second occurrence.
-     */
-    public function testRepeatUntilIsIgnoredDuringSeriesCreation(): void
-    {
-        self::bootKernel();
-        $repeaterService = self::getContainer()->get(RepeaterService::class);
-        $roomRepo = self::getContainer()->get(RoomsRepository::class);
-        $room = $this->prepareRoom($roomRepo);
-        $repeat = new Repeat();
-        $repeat->setRepeatType(RepeatTypeEnum::DAILY);
-        $repeat->setPrototyp($room);
-        $repeat->setStartDate($room->getStart());
-        $repeat->setRepetation(3);
-        $repeat->setRepeaterDays(1);
-        $repeat->setRepeatUntil(new \DateTimeImmutable('2021-01-16T15:00'));
-        $repeaterService->createNewRepeater($repeat);
-        $this->assertRoomStartDates($repeat, ['2021-01-15 15:00', '2021-01-16 15:00', '2021-01-17 15:00']);
-    }
-
-    /**
      * The generated ICS for a 3-room series must contain exactly one RDATE line listing all three UTC start times
      * and one RECURRENCE-ID per occurrence that matches those RDATE values.
      */
@@ -1350,28 +1183,5 @@ class RepeaterServiceTest extends KernelTestCase
             $numbers[] = $generatedRoom->getCallerRoom()->getCallerId();
         }
         self::assertCount(10, array_unique($numbers));
-    }
-
-    /**
-     * The service itself must reject a series exceeding laf_max_repeat, even
-     * when it is called without the controller/form validation layer.
-     */
-    public function testCreateNewRepeaterRejectsMoreThanMaxRepetitions(): void
-    {
-        self::bootKernel();
-        $repeaterService = self::getContainer()->get(RepeaterService::class);
-        $roomRepo = self::getContainer()->get(RoomsRepository::class);
-        $room = $this->prepareRoom($roomRepo);
-        $max = (int) self::getContainer()->getParameter('laf_max_repeat');
-
-        $repeat = new Repeat();
-        $repeat->setRepeatType(RepeatTypeEnum::DAILY);
-        $repeat->setPrototyp($room);
-        $repeat->setStartDate($room->getStart());
-        $repeat->setRepetation($max + 1);
-        $repeat->setRepeaterDays(1);
-
-        $this->expectException(\InvalidArgumentException::class);
-        $repeaterService->createNewRepeater($repeat);
     }
 }

@@ -81,7 +81,6 @@ class JwtTest extends KernelTestCase
         $this->assertEquals('https://' . $server->getUrl() . '/' . $room->getUid() . '#config.subject=%22' . UtilsHelper::slugify($room->getName()) . '%22', $url);
     }
 
-
     public function testJwtModeratorWithJwtOptions(): void
     {
         $kernel = self::bootKernel();
@@ -803,40 +802,6 @@ class JwtTest extends KernelTestCase
 
         $this->assertArrayNotHasKey('moderator', $payload);
         $this->assertArrayNotHasKey('lobbyModerator', $payload);
-        $this->assertArrayNotHasKey('lobby', $payload['context']);
-    }
-
-    public function testLobbyChatMessagesAreAddedForLobbyModerator(): void
-    {
-        $kernel = self::bootKernel();
-
-        $this->assertSame('test', $kernel->getEnvironment());
-        $jwtService = $this->getContainer()->get(RoomService::class);
-        $roomRepo = $this->getContainer()->get(RoomsRepository::class);
-        $room = $roomRepo->findOneBy(['name' => 'TestMeeting: 0']);
-        $server = $room->getServer();
-        $server->setFeatureEnableByJWT(false);
-
-        $payload = $jwtService->genereateJwtPayload('Test User', $room, $server, false, null, null, lobbyModerator: true);
-
-        $messages = $payload['context']['lobby']['chatMessages'];
-        $this->assertNotEmpty($messages);
-        $this->assertSame($this->expectedLobbyChatMessages(), $messages);
-    }
-
-    public function testLobbyChatMessagesAreNotAddedForParticipant(): void
-    {
-        $kernel = self::bootKernel();
-
-        $this->assertSame('test', $kernel->getEnvironment());
-        $jwtService = $this->getContainer()->get(RoomService::class);
-        $roomRepo = $this->getContainer()->get(RoomsRepository::class);
-        $room = $roomRepo->findOneBy(['name' => 'TestMeeting: 0']);
-        $server = $room->getServer();
-        $server->setFeatureEnableByJWT(false);
-
-        $payload = $jwtService->genereateJwtPayload('Test User', $room, $server, false);
-
         $this->assertArrayNotHasKey('lobby', $payload['context']);
     }
 

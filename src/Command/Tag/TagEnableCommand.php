@@ -28,8 +28,9 @@ class TagEnableCommand extends Command
         $io    = new SymfonyStyle($input, $output);
         $tagId = $input->getArgument('tagId');
 
-        if ($tagId) {
-            $io->note(sprintf('You passed the ID: %s', $tagId));
+        if (!$tagId) {
+            $io->error('You have to pass the ID of the tag');
+            return Command::FAILURE;
         }
 
         $tag = $this->em->getRepository(Tag::class)->find($tagId);
