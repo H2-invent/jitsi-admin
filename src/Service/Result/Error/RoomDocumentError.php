@@ -12,4 +12,5 @@ enum RoomDocumentError: string
     case UPLOAD_FAILED  = 'The document could not be uploaded';
     case STORAGE_FAILED = 'The document could not be stored';
     case DELETE_FAILED  = 'The document could not be deleted';
+    case FILE_MISSING   = 'The document is no longer available';
 }

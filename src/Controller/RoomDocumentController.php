@@ -18,8 +18,10 @@ use Psr\Log\LoggerInterface;
 use Symfony\Component\DependencyInjection\ParameterBag\ParameterBagInterface;
 use Symfony\Component\Form\FormInterface;
 use Symfony\Component\HttpFoundation\File\UploadedFile;
+use Symfony\Component\HttpFoundation\HeaderUtils;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 use Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 use Symfony\Component\Routing\Attribute\Route;
@@ -134,6 +136,67 @@ class RoomDocumentController extends JitsiAdminController
                 'documents' => $hasAccess ? $room->getDocuments() : [],
             ]
         );
+    }
+
+    #[Route(
+        path: '/documents/{uid}/{document}',
+        name: 'room_document_download',
+        methods: ['GET'],
+        requirements: ['document' => '\\d+']
+    )]
+    public function download(
+        Request $request,
+        string $uid,
+        int $document,
+        RoomDocumentService $roomDocumentService
+    ): Response {
+        if (!$this->themeService->getApplicationProperties('LAF_ROOM_DOCUMENTS_FUNCTION')) {
+            throw new NotFoundHttpException('This function is not allowed here');
+        }
+
+        $room = $this->doctrine->getRepository(Rooms::class)->findOneBy(['uid' => $uid]);
+        if (!$room) {
+            throw new NotFoundHttpException('This conference does not exist');
+        }
+
+        $documentEntity = $this->doctrine->getRepository(RoomDocument::class)->find($document);
+        if (!$documentEntity || $documentEntity->getRoom()?->getId() !== $room->getId()) {
+            throw new NotFoundHttpException('This document does not exist');
+        }
+
+        $isOpenConference = (bool) $room->getTotalOpenRooms() || $room->getPersistantRoom() === true;
+        $hasAccess        = $isOpenConference || $request->getSession()->get($this->accessKey($room)) !== null;
+        if (!$hasAccess) {
+            // The visitor did not pass the gate yet, so send them there instead of a bare error.
+            return $this->redirectToRoute('room_document_participant', ['uid' => $uid]);
+        }
+
+        $stream = $roomDocumentService->readStream($documentEntity)->getData();
+        if (!is_resource($stream)) {
+            throw new NotFoundHttpException('The document is no longer available');
+        }
+
+        $response = new StreamedResponse();
+        $response->setCallback(
+            function () use ($stream): void {
+                fpassthru($stream);
+                fclose($stream);
+            }
+        );
+        $response->headers->set('Content-Type', $documentEntity->getMimeType() ?? 'application/pdf');
+        $response->headers->set(
+            'Content-Disposition',
+            HeaderUtils::makeDisposition(
+                HeaderUtils::DISPOSITION_INLINE,
+                $documentEntity->getOriginalName() ?? 'document.pdf'
+            )
+        );
+        $size = $documentEntity->getSize();
+        if ($size !== null) {
+            $response->headers->set('Content-Length', (string) $size);
+        }
+
+        return $response;
     }
 
     /**

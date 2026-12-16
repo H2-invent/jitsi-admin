@@ -12,6 +12,7 @@ use App\Helper\UidGeneratorHelper;
 use App\Entity\User;
 use App\Repository\RoomsRepository;
 use App\Repository\UserRepository;
+use App\Service\RoomDocumentService;
 use App\UtilsHelper;
 use DateTimeImmutable;
 use Doctrine\ORM\EntityManagerInterface;
@@ -403,6 +404,108 @@ class RoomDocumentControllerTest extends WebTestCase
         self::assertResponseStatusCodeSame(Response::HTTP_NOT_FOUND);
     }
 
+    public function testParticipantDownloadsTheDocumentAfterTheEmailMatched(): void
+    {
+        $client   = static::createClient();
+        $room     = $this->room();
+        $document = $this->uploadedDocumentFor($room, 'Protokoll.pdf');
+        $this->passGate($client, $room);
+
+        $crawler = $client->request('GET', $this->participantUrl($room));
+        $link    = $crawler->selectLink('Protokoll.pdf')->link();
+        self::assertStringContainsString('/documents/' . $room->getUid() . '/', $link->getUri());
+        $client->click($link);
+
+        self::assertResponseIsSuccessful();
+        self::assertResponseHeaderSame('Content-Type', 'application/pdf');
+        self::assertStringContainsString(
+            'Protokoll.pdf',
+            (string) $client->getResponse()->headers->get('Content-Disposition')
+        );
+        self::assertStringContainsString(
+            'Protokoll.pdf',
+            (string) $client->getResponse()->headers->get('Content-Disposition')
+        );
+        self::assertSame(strlen(self::PDF_CONTENT), (int) $client->getResponse()->headers->get('Content-Length'));
+        self::assertNotNull($document->getId());
+    }
+
+    public function testParticipantDownloadWithoutTheGateRedirectsToTheGate(): void
+    {
+        $client   = static::createClient();
+        $room     = $this->room();
+        $document = $this->uploadedDocumentFor($room, 'Protokoll.pdf');
+
+        $client->request('GET', $this->downloadUrl($room, $document));
+
+        self::assertResponseRedirects($this->participantUrl($room));
+    }
+
+    public function testParticipantDownloadOfAnUnknownDocumentIsNotFound(): void
+    {
+        $client = static::createClient();
+        $room   = $this->room();
+        $this->passGate($client, $room);
+
+        $client->request('GET', '/documents/' . $room->getUid() . '/999999');
+
+        self::assertResponseStatusCodeSame(Response::HTTP_NOT_FOUND);
+    }
+
+    public function testParticipantDownloadOfAnotherConferenceIsNotFound(): void
+    {
+        $client        = static::createClient();
+        $room          = $this->room();
+        $foreignRoom   = $this->futureRoom();
+        $foreignDoc    = $this->uploadedDocumentFor($foreignRoom, 'Fremd.pdf');
+        $this->passGate($client, $room);
+
+        $client->request('GET', $this->downloadUrl($room, $foreignDoc));
+
+        self::assertResponseStatusCodeSame(Response::HTTP_NOT_FOUND);
+    }
+
+    public function testParticipantDownloadIsOpenForOpenConferences(): void
+    {
+        $client = static::createClient();
+        $room   = $this->room();
+        $room->setTotalOpenRooms(true);
+        static::getContainer()->get(EntityManagerInterface::class)->flush();
+        $document = $this->uploadedDocumentFor($room, 'Offen.pdf');
+
+        $client->request('GET', $this->downloadUrl($room, $document));
+
+        self::assertResponseIsSuccessful();
+        self::assertSame('application/pdf', $client->getResponse()->headers->get('Content-Type'));
+    }
+
+    public function testParticipantDownloadIsDisabledByTheFeatureFlag(): void
+    {
+        $this->setRoomDocumentsFlag(false);
+        $client   = static::createClient();
+        $room     = $this->room();
+        $document = $this->uploadedDocumentFor($room, 'Protokoll.pdf');
+
+        $client->request('GET', $this->downloadUrl($room, $document));
+
+        self::assertResponseStatusCodeSame(Response::HTTP_NOT_FOUND);
+    }
+
+    public function testParticipantDownloadReportsAVanishedFile(): void
+    {
+        $client   = static::createClient();
+        $room     = $this->room();
+        $document = $this->uploadedDocumentFor($room, 'Protokoll.pdf');
+        $this->passGate($client, $room);
+        static::getContainer()
+            ->get('oneup_flysystem.room_documents_fs_filesystem')
+            ->delete((string) $document->getFileName());
+
+        $client->request('GET', $this->downloadUrl($room, $document));
+
+        self::assertResponseStatusCodeSame(Response::HTTP_NOT_FOUND);
+    }
+
     public function testAnotherUserCannotOpenTheModal(): void
     {
         $client = static::createClient();
@@ -429,6 +532,50 @@ class RoomDocumentControllerTest extends WebTestCase
     /**
      * @return array{KernelBrowser, Rooms}
      */
+    private function downloadUrl(Rooms $room, RoomDocument $document): string
+    {
+        return static::getContainer()->get(UrlGeneratorInterface::class)->generate(
+            'room_document_download',
+            [
+                'uid' => $room->getUid(),
+                'document' => $document->getId(),
+            ]
+        );
+    }
+
+    private function uploadedDocumentFor(Rooms $room, string $name): RoomDocument
+    {
+        $result = static::getContainer()->get(RoomDocumentService::class)->upload($room, [$this->pdf($name)]);
+        self::assertTrue($result->isSuccess());
+
+        $document = static::getContainer()->get(EntityManagerInterface::class)
+            ->getRepository(RoomDocument::class)
+            ->findOneBy(['room' => $room, 'originalName' => $name]);
+        self::assertInstanceOf(RoomDocument::class, $document);
+
+        return $document;
+    }
+
+    private function passGate(KernelBrowser $client, Rooms $room): void
+    {
+        $crawler = $client->request('GET', $this->participantUrl($room));
+        $token   = $crawler->filter('input[name="room_document_participant[_token]"]')->attr('value');
+        self::assertNotNull($token);
+
+        $client->request(
+            'POST',
+            $this->participantUrl($room),
+            [
+                'room_document_participant' => [
+                    'email' => $this->participantEmail($room),
+                    '_token' => $token,
+                ],
+            ]
+        );
+
+        self::assertResponseRedirects($this->participantUrl($room));
+    }
+
     private function participantUrl(Rooms $room): string
     {
         return static::getContainer()->get(UrlGeneratorInterface::class)
