@@ -11,7 +11,16 @@
                     {% for document in room.documents %}
                         <li class="list-group-item d-flex justify-content-between align-items-center">
                             <span><i class="fa-solid fa-file-pdf me-2"></i>{{ document.originalName }}</span>
-                            <span class="text-muted">{{ (document.size / 1024)|round(1) }} KB</span>
+                            <span class="d-flex align-items-center">
+                                <span class="text-muted me-3">{{ (document.size / 1024)|round(1) }} KB</span>
+                                <form method="post" action="{{ path('room_document_remove', {'document': document.id}) }}">
+                                    <input type="hidden" name="_token" value="{{ csrf_token('room_document_remove' ~ document.id) }}">
+                                    <button type="submit" class="btn btn-sm btn-outline-danger"
+                                            title="{{ 'button.roomDocumentsRemove'|trans({}, 'form') }}">
+                                        <i class="fa-solid fa-trash"></i>
+                                    </button>
+                                </form>
+                            </span>
                         </li>
                     {% endfor %}
                 </ul>

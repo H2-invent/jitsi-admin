@@ -13,6 +13,7 @@ button.roomDocumentsUpload: Загрузить
 help.roomDocumentsDrop: Перетащите PDF-файлы сюда или нажмите, чтобы выбрать
 help.roomDocumentsEmpty: Документы ещё не загружены.
 button.roomDocumentsShow: Показать документы
+button.roomDocumentsRemove: Удалить документ
 label.konferenzName: Название конференции
 label.start: Начать
 label.dauerKonferenz: Продолжительность конференции

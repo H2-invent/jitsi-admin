@@ -13,6 +13,7 @@ button.roomDocumentsUpload: Upload
 help.roomDocumentsDrop: Drag PDF files here or click to select them
 help.roomDocumentsEmpty: No documents have been uploaded yet.
 button.roomDocumentsShow: Show documents
+button.roomDocumentsRemove: Delete document
 label.konferenzName: Conference name
 label.start: Start
 label.dauerKonferenz: Conference duration

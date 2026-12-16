@@ -13,6 +13,7 @@ button.roomDocumentsUpload: Prześlij
 help.roomDocumentsDrop: Przeciągnij tutaj pliki PDF lub kliknij, aby je wybrać
 help.roomDocumentsEmpty: Nie przesłano jeszcze żadnych dokumentów.
 button.roomDocumentsShow: Pokaż dokumenty
+button.roomDocumentsRemove: Usuń dokument
 label.konferenzName: Nazwa konferencji
 label.start: Rozpocznij
 label.dauerKonferenz: Czas trwania konferencji

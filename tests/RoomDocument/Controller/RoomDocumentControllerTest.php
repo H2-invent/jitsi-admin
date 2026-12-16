@@ -506,6 +506,64 @@ class RoomDocumentControllerTest extends WebTestCase
         self::assertResponseStatusCodeSame(Response::HTTP_NOT_FOUND);
     }
 
+    public function testModeratorRemovesADocument(): void
+    {
+        [$client, $room] = $this->loginModerator();
+        $document        = $this->uploadedDocumentFor($room, 'Protokoll.pdf');
+        $storedName      = (string) $document->getFileName();
+        $storage         = static::getContainer()->get('oneup_flysystem.room_documents_fs_filesystem');
+        self::assertTrue($storage->fileExists($storedName));
+
+        $client->request(
+            'POST',
+            $this->removeUrl($document),
+            ['_token' => $this->modalRemoveToken($client, $room, $document)]
+        );
+
+        self::assertResponseRedirects();
+        self::assertCount(0, $this->documents());
+        self::assertFalse($storage->fileExists($storedName));
+    }
+
+    public function testRemoveRequiresAValidToken(): void
+    {
+        [$client, $room] = $this->loginModerator();
+        $document        = $this->uploadedDocumentFor($room, 'Protokoll.pdf');
+
+        $client->request('POST', $this->removeUrl($document));
+
+        self::assertResponseRedirects();
+        self::assertCount(1, $this->documents());
+    }
+
+    public function testAnotherUserCannotRemoveADocument(): void
+    {
+        $client   = static::createClient();
+        $room     = $this->room();
+        $document = $this->uploadedDocumentFor($room, 'Protokoll.pdf');
+        $client->loginUser($this->otherUser($room));
+
+        // the token is irrelevant: authorization is checked before it
+        $client->request('POST', $this->removeUrl($document), ['_token' => 'not-needed']);
+
+        self::assertResponseStatusCodeSame(Response::HTTP_FORBIDDEN);
+        self::assertCount(1, $this->documents());
+    }
+
+    public function testRemoveIsDisabledByTheFeatureFlag(): void
+    {
+        $client   = static::createClient();
+        $room     = $this->room();
+        $document = $this->uploadedDocumentFor($room, 'Protokoll.pdf');
+        $this->setRoomDocumentsFlag(false);
+        $client->loginUser($room->getModerator());
+
+        $client->request('POST', $this->removeUrl($document), ['_token' => 'not-needed']);
+
+        self::assertResponseStatusCodeSame(Response::HTTP_FORBIDDEN);
+        self::assertCount(1, $this->documents());
+    }
+
     public function testAnotherUserCannotOpenTheModal(): void
     {
         $client = static::createClient();
@@ -532,6 +590,28 @@ class RoomDocumentControllerTest extends WebTestCase
     /**
      * @return array{KernelBrowser, Rooms}
      */
+    private function removeUrl(RoomDocument $document): string
+    {
+        return static::getContainer()->get(UrlGeneratorInterface::class)->generate(
+            'room_document_remove',
+            ['document' => $document->getId()]
+        );
+    }
+
+    /**
+     * The token is taken from the rendered modal, so the delete form itself is covered.
+     */
+    private function modalRemoveToken(KernelBrowser $client, Rooms $room, RoomDocument $document): string
+    {
+        $crawler = $client->request('GET', $this->url('room_document_modal', $room));
+        self::assertResponseIsSuccessful();
+        $selector = 'form[action="' . $this->removeUrl($document) . '"] input[name="_token"]';
+        $token    = $crawler->filter($selector)->attr('value');
+        self::assertNotNull($token);
+
+        return $token;
+    }
+
     private function downloadUrl(Rooms $room, RoomDocument $document): string
     {
         return static::getContainer()->get(UrlGeneratorInterface::class)->generate(
