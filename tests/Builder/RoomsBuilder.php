@@ -16,7 +16,7 @@ final class RoomsBuilder
     private function __construct(Server $server)
     {
         $suffix = self::uniqueSuffix();
-        $start = new \DateTimeImmutable('now');
+        $start = new \DateTime('now');
 
         $this->room = (new Rooms())
             ->setServer($server)

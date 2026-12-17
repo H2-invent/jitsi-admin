@@ -14,6 +14,7 @@ use App\Entity\RoomsUser;
 use App\Entity\Server;
 use App\Entity\User;
 use App\Exceptions\InvalidSSLKeyExeption;
+use App\Exceptions\MissingJwtAppIdException;
 use App\Service\Theme\ThemeService;
 use App\UtilsHelper;
 use Firebase\JWT\JWT;
@@ -145,7 +146,12 @@ class RoomService
         if ($avatarUrl) {
             $avatar = $avatarUrl;
         }
-        return JWT::encode($this->genereateJwtPayload($userName, $room, $room->getServer(), $moderator, $user, $avatar, $noModerator, $skipLobby,$enableMic,$enableCamera,$lobbyModerator), $room->getServer()->getAppSecret(), 'HS256');
+        $payload = $this->genereateJwtPayload($userName, $room, $room->getServer(), $moderator, $user, $avatar, $noModerator, $skipLobby, $enableMic, $enableCamera, $lobbyModerator);
+        if ($payload === null) {
+            throw new MissingJwtAppIdException($room->getServer()->getUrl());
+        }
+
+        return JWT::encode($payload, $room->getServer()->getAppSecret(), 'HS256');
     }
 
     public
@@ -329,17 +335,15 @@ class RoomService
             if (!empty($publicKey)) {
                 $this->logger->debug('Public KEy fetched. the secret is ow encrypted', ['public key' => $publicKey]);
                 try {
-                    openssl_public_encrypt($secret, $encryptedSecret, $publicKey);
-                    if ($encryptedSecret === false) {
+                    @openssl_public_encrypt($secret, $encryptedSecret, $publicKey);
+                    if ($encryptedSecret === false || $encryptedSecret === null) {
                         $this->logger->error('Encryption Faild', ['error' => openssl_error_string()]);
                         throw new \Exception("Encryption of secret failed");
                     }
                     $encSecret = base64_encode($encryptedSecret);
-
                 } catch (\Exception $exception) {
                     $this->logger->error('There was an error encryptiong the secret', ['error' => $exception->getMessage()]);
                     throw new InvalidSSLKeyExeption();
-
                 }
 
             }
