@@ -11,31 +11,27 @@ COPY . /var/www/html
 
 USER root
 
-RUN composer install --no-scripts
+RUN composer install \
+    --no-dev \
+    --no-scripts \
+    --optimize-autoloader \
+    --classmap-authoritative \
+    --no-interaction
 
 RUN php -d memory_limit=-1 bin/console cache:clear \
     && php -d memory_limit=-1 bin/console cache:warmup
 
-RUN npm install \
+RUN npm ci \
     && npm run build
 
 RUN sed -i "s/^laF_version=.*/laF_version=${VERSION}/" .env
 
 RUN tar \
-    --exclude='./.github' \
-    --exclude='./.git' \
-    --exclude='./docs' \
-    --exclude='./documentation' \
-    --exclude='./installer' \
-    --exclude='./docker' \
-    --exclude='./nodejs' \
-    --exclude='./debian_installer' \
-    --exclude='./jstest' \
-    --exclude='./testjwt' \
-    --exclude='./traefik' \
     --exclude='./node_modules' \
     --exclude='./var/cache' \
     --exclude='./var/log' \
+    --exclude='./webpack.config.js' \
+    --exclude='./.npmrc' \
     -zcvf /artifact.tgz .
 
 FROM reg.h2-invent.com/public-system-design/debian-php84-cron-webserver:4.0.2

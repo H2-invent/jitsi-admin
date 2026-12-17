@@ -1,0 +1,20 @@
+version: 2
+updates:
+  - package-ecosystem: "npm"
+    directories: ["/", "/nodejs"]
+    schedule: { interval: "monthly" }
+    cooldown: { default-days: 7 }
+    open-pull-requests-limit: 15
+    groups:
+      npm-minor-and-patch:
+        applies-to: version-updates
+        update-types: ["minor", "patch"]
+  - package-ecosystem: "composer"
+    directory: "/"
+    schedule: { interval: "monthly" }
+    cooldown: { default-days: 7 }
+    open-pull-requests-limit: 15
+    groups:
+      composer-minor-and-patch:
+        applies-to: version-updates
+        update-types: ["minor", "patch"]

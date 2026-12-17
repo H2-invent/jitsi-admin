@@ -14,14 +14,14 @@ Install DDEV by following the official instructions for your platform: https://d
 ddev setup
 ```
 
-This single command installs all PHP dependencies (`composer install`) and Node.js dependencies (`npm install`) inside the DDEV container. There is no `ddev setup` command by default — it is provided by the project's `.ddev/commands/web/setup` configuration in this repository.
+This single command installs all PHP dependencies (`composer install`) and Node.js dependencies (`npm ci`) inside the DDEV container. There is no `ddev setup` command by default — it is provided by the project's `.ddev/commands/web/setup` configuration in this repository.
 
 **Step by step** (if you prefer to run each step individually):
 
 ```bash
 ddev start                      # Start the DDEV containers
 ddev composer install           # Install PHP dependencies
-ddev npm install                # Install frontend dependencies
+ddev npm ci                     # Install frontend dependencies
 ddev npm run build              # Build frontend assets with Webpack Encore
 ```
 

@@ -12,13 +12,13 @@
 !templates
 !theme
 !migrations
-!tests
 !composer.json
 !composer.lock
 !package-lock.json
 !package.json
 !symfony.lock
 !webpack.config.js
-!.env*
+!.env
 !local-php-security-checker
 !data
+!.npmrc

@@ -14,14 +14,14 @@ Installieren Sie DDEV gemäß der offiziellen Anleitung für Ihre Plattform: htt
 ddev setup
 ```
 
-Dieser einzelne Befehl installiert alle PHP-Abhängigkeiten (`composer install`) und Node.js-Abhängigkeiten (`npm install`) innerhalb des DDEV-Containers. Es gibt standardmäßig keinen `ddev setup`-Befehl — dieser wird durch die Projektkonfiguration in `.ddev/commands/web/setup` bereitgestellt.
+Dieser einzelne Befehl installiert alle PHP-Abhängigkeiten (`composer install`) und Node.js-Abhängigkeiten (`npm ci`) innerhalb des DDEV-Containers. Es gibt standardmäßig keinen `ddev setup`-Befehl — dieser wird durch die Projektkonfiguration in `.ddev/commands/web/setup` bereitgestellt.
 
 **Schritt für Schritt** (falls Sie jeden Schritt einzeln ausführen möchten):
 
 ```bash
 ddev start                      # DDEV-Container starten
 ddev composer install           # PHP-Abhängigkeiten installieren
-ddev npm install                # Frontend-Abhängigkeiten installieren
+ddev npm ci                     # Frontend-Abhängigkeiten installieren
 ddev npm run build              # Frontend-Assets mit Webpack Encore bauen
 ```
 

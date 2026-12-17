@@ -72,9 +72,5 @@
         "toastr": "^2.1.4",
         "visibilityjs": "^2.0.2",
         "zingtouch": "^1.0.6"
-    },
-    "allowScripts": {
-        "@parcel/watcher@2.6.0": true,
-        "core-js@3.51.0": true
     }
 }

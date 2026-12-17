@@ -22,7 +22,7 @@ Full installation docs: https://ddev.readthedocs.io/en/stable/users/install/ddev
 ddev setup
 ```
 
-This single command installs all PHP dependencies (`composer install`) and Node.js dependencies (`npm install`) inside the DDEV container. There is no `ddev setup` command by default — it is provided by the project's `.ddev/commands/web/setup` configuration in this repository.
+This single command installs all PHP dependencies (`composer install`) and Node.js dependencies (`npm ci`) inside the DDEV container. There is no `ddev setup` command by default — it is provided by the project's `.ddev/commands/web/setup` configuration in this repository.
 
 ## Step-by-Step Setup
 
@@ -36,7 +36,7 @@ ddev start
 ddev composer install
 
 # 3. Install frontend dependencies (Bootstrap, Font Awesome, Swiper, etc.)
-ddev npm install
+ddev npm ci
 
 # 4. Build frontend assets with Webpack Encore
 ddev npm run build

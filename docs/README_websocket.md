@@ -912,7 +912,7 @@ online → away → inMeeting → offline
 
 ```bash
 cd nodejs
-npm install
+npm ci
 ```
 
 #### Run Standalone Tests (no Redis needed)
@@ -1318,7 +1318,7 @@ ddev restart -s websocket
 
 ```bash
 # Install dependencies first (only needed once)
-ddev exec -s websocket npm install
+ddev exec -s websocket npm ci
 
 # Standalone tests
 ddev exec -s websocket npm test
