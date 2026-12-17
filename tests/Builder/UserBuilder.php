@@ -22,7 +22,7 @@ final class UserBuilder
             ->setUuid("uuid_{$suffix}")
             ->setUid("uid_{$suffix}")
             ->setPassword('test-password-not-used-for-loginUser')
-            ->setCreatedAt(new \DateTimeImmutable())
+            ->setCreatedAt(new \DateTime())
             ->setFirstName('Test')
             ->setLastName("User {$suffix}")
             ->setRegisterId('123456')
