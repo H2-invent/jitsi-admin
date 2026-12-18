@@ -38,6 +38,14 @@ class RoomDocumentUploadType extends AbstractType
                     'label'              => 'button.roomDocumentsUpload',
                     'translation_domain' => 'form',
                 ]
+            )
+            ->add(
+                'submitAndNotify',
+                SubmitType::class,
+                [
+                    'label'              => 'button.roomDocumentsUploadAndNotify',
+                    'translation_domain' => 'form',
+                ]
             );
     }
 }

@@ -15,6 +15,7 @@ help.roomDocumentsDrop: PDF-Dateien hierher ziehen oder klicken zum Auswählen
 help.roomDocumentsEmpty: Es wurden noch keine Dokumente hochgeladen.
 button.roomDocumentsShow: Dokumente anzeigen
 button.roomDocumentsRemove: Dokument löschen
+button.roomDocumentsUploadAndNotify: Hochladen und Teilnehmer über Uploads per E-Mail informieren
 label.konferenzName: Name der Konferenz
 label.start: Start
 label.dauerKonferenz: Dauer der Konferenz

@@ -14,6 +14,7 @@ help.roomDocumentsDrop: Arraste os arquivos PDF para aqui ou clique para selecio
 help.roomDocumentsEmpty: Ainda não foram enviados documentos.
 button.roomDocumentsShow: Mostrar documentos
 button.roomDocumentsRemove: Excluir documento
+button.roomDocumentsUploadAndNotify: Carregar e informar os participantes por e-mail
 label.konferenzName: Nome da conferência
 label.start: Iniciar
 label.dauerKonferenz: Duração da conferência

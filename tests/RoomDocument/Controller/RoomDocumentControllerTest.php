@@ -18,13 +18,17 @@ use DateTimeImmutable;
 use Doctrine\ORM\EntityManagerInterface;
 use League\Flysystem\FilesystemOperator;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
+use Symfony\Bundle\FrameworkBundle\Test\MailerAssertionsTrait;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\HttpFoundation\File\UploadedFile;
+use Symfony\Component\Mime\RawMessage;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 
 class RoomDocumentControllerTest extends WebTestCase
 {
+    use MailerAssertionsTrait;
+
     private const string PDF_CONTENT = "%PDF-1.4\ntrailer\n<< /Root 1 0 R >>\n%%EOF\n";
     private const string STORAGE_SERVICE = 'oneup_flysystem.room_documents_fs_filesystem';
 
@@ -562,6 +566,51 @@ class RoomDocumentControllerTest extends WebTestCase
 
         self::assertResponseStatusCodeSame(Response::HTTP_FORBIDDEN);
         self::assertCount(1, $this->documents());
+    }
+
+    public function testModeratorInformsTheParticipantsAboutAnUpload(): void
+    {
+        [$client, $room] = $this->loginModerator();
+
+        $client->request(
+            'POST',
+            $this->url('room_document_upload', $room),
+            ['room_document_upload' => [
+                '_token' => $this->csrfToken($client, $room),
+                'submitAndNotify' => '',
+            ]],
+            ['room_document_upload' => ['files' => [$this->pdf('Protokoll.pdf')]]]
+        );
+
+        self::assertResponseRedirects();
+        // one mail per participant of the conference
+        self::assertEmailCount($room->getUser()->count());
+        self::assertGreaterThan(0, $room->getUser()->count(), 'Test setup: the conference needs participants');
+        $message = self::getMailerMessage();
+        self::assertInstanceOf(RawMessage::class, $message);
+        self::assertEmailSubjectContains($message, $room->getName());
+        self::assertEmailHtmlBodyContains($message, '/documents/' . $room->getUid());
+        // the deletion deadline is stated in the mail
+        $deadline = (new \DateTimeImmutable())->modify('+7 days');
+        self::assertEmailHtmlBodyContains($message, $deadline->format('d.m.Y'));
+    }
+
+    public function testUploadingWithoutTheInformButtonSendsNoMail(): void
+    {
+        [$client, $room] = $this->loginModerator();
+
+        $client->request(
+            'POST',
+            $this->url('room_document_upload', $room),
+            ['room_document_upload' => [
+                '_token' => $this->csrfToken($client, $room),
+                'submit' => '',
+            ]],
+            ['room_document_upload' => ['files' => [$this->pdf('Protokoll.pdf')]]]
+        );
+
+        self::assertResponseRedirects();
+        self::assertEmailCount(0);
     }
 
     public function testAnotherUserCannotOpenTheModal(): void

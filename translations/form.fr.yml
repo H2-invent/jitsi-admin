@@ -14,6 +14,7 @@ help.roomDocumentsDrop: Glissez ici les fichiers PDF ou cliquez pour les sélect
 help.roomDocumentsEmpty: Aucun document n'a encore été téléversé.
 button.roomDocumentsShow: Afficher les documents
 button.roomDocumentsRemove: Supprimer le document
+button.roomDocumentsUploadAndNotify: Televerser et informer les participants par e-mail
 label.konferenzName: Nom de la conférence
 label.start: Démarrer
 label.dauerKonferenz: Durée de la conférence

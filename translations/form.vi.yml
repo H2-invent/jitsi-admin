@@ -14,6 +14,7 @@ help.roomDocumentsDrop: Kéo tệp PDF vào đây hoặc nhấp để chọn
 help.roomDocumentsEmpty: Chưa có tài liệu nào được tải lên.
 button.roomDocumentsShow: Hiển thị tài liệu
 button.roomDocumentsRemove: Xóa tài liệu
+button.roomDocumentsUploadAndNotify: Tải lên và thông báo cho người tham gia qua email
 label.konferenzName: Tên hội nghị
 label.start: Bắt đầu
 label.dauerKonferenz: Thời lượng của hội nghị

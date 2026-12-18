@@ -10,6 +10,7 @@ use App\Form\Type\RoomDocumentParticipantType;
 use App\Form\Type\RoomDocumentUploadType;
 use App\Helper\JitsiAdminController;
 use App\Service\JoinService;
+use App\Service\RoomDocumentNotificationService;
 use App\Service\RoomDocumentService;
 use App\Service\Theme\ThemeService;
 use App\UtilsHelper;
@@ -17,6 +18,7 @@ use Doctrine\Persistence\ManagerRegistry;
 use Psr\Log\LoggerInterface;
 use Symfony\Component\DependencyInjection\ParameterBag\ParameterBagInterface;
 use Symfony\Component\Form\FormInterface;
+use Symfony\Component\Form\SubmitButton;
 use Symfony\Component\HttpFoundation\File\UploadedFile;
 use Symfony\Component\HttpFoundation\HeaderUtils;
 use Symfony\Component\HttpFoundation\Request;
@@ -55,8 +57,12 @@ class RoomDocumentController extends JitsiAdminController
     }
 
     #[Route(path: '/room/documents/upload/{room}', name: 'room_document_upload', methods: ['POST'])]
-    public function upload(Rooms $room, Request $request): Response
-    {
+    public function upload(
+        Rooms $room,
+        Request $request,
+        RoomDocumentService $roomDocumentService,
+        RoomDocumentNotificationService $roomDocumentNotificationService
+    ): Response {
         $this->denyUnlessDocumentsAllowed($room);
 
         $isUpload = $request->isXmlHttpRequest();
@@ -82,6 +88,10 @@ class RoomDocumentController extends JitsiAdminController
                 'name' => $uploadedDocument->getOriginalName(),
                 'size' => $uploadedDocument->getSize(),
             ];
+        }
+
+        if ($this->wantsNotification($form)) {
+            $roomDocumentNotificationService->notifyParticipants($room);
         }
 
         return $this->respond($isUpload, true, 'Documents successfully uploaded', $documents);
@@ -266,6 +276,20 @@ class RoomDocumentController extends JitsiAdminController
         if (!UtilsHelper::isAllowedToOrganizeRoom($this->getUser(), $room)) {
             throw new AccessDeniedHttpException('You are not allowed to manage the documents of this conference.');
         }
+    }
+
+    /**
+     * @param FormInterface<array<string, mixed>> $form
+     */
+    private function wantsNotification(FormInterface $form): bool
+    {
+        if (!$form->has('submitAndNotify')) {
+            return false;
+        }
+
+        $button = $form->get('submitAndNotify');
+
+        return $button instanceof SubmitButton && $button->isClicked();
     }
 
     /**

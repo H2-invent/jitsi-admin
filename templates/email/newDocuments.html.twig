@@ -1,0 +1,22 @@
+{% extends 'email/base.html.twig' %}
+{% block header %}
+    {{ 'Neue Dokumente zur Videokonferenz'|trans }}
+{% endblock %}
+
+{% block content %}
+    <h4 class="text-center">
+        {{ room.name }}
+    </h4>
+    <p>
+        {{ 'Hallo!'|trans }}
+    </p>
+    <p>
+        {% trans with {'{name}': room.name} %}Zu der Videokonferenz {name} wurden neue Dokumente hinterlegt. Sie koennen diese ueber den folgenden Link einsehen.{% endtrans %}
+    </p>
+    <a class="text-center" href="{{ url }}">
+        <button href="{{ url }}" class="expanded rounded">{{ 'Dokumente anzeigen'|trans }}</button>
+    </a>
+    <p class="text-muted small">
+        {% trans with {'{date}': deadline|date('d.m.Y')} %}Die Dokumente werden am {date} geloescht.{% endtrans %}
+    </p>
+{% endblock %}

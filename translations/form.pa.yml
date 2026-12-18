@@ -14,6 +14,7 @@ help.roomDocumentsDrop: PDF ਫਾਈਲਾਂ ਇੱਥੇ ਖਿੱਚੋ ਜ�
 help.roomDocumentsEmpty: ਹਾਲੇ ਕੋਈ ਦਸਤਾਵੇਜ਼ ਅੱਪਲੋਡ ਨਹੀਂ ਹੋਇਆ।
 button.roomDocumentsShow: ਦਸਤਾਵੇਜ਼ ਦਿਖਾਓ
 button.roomDocumentsRemove: ਦਸਤਾਵੇਜ਼ ਮਿਟਾਓ
+button.roomDocumentsUploadAndNotify: ਅੱਪਲੋਡ ਕਰੋ ਅਤੇ ਭਾਗੀਦਾਰਾਂ ਨੂੰ ਈਮੇਲ ਦੁਆਰਾ ਸੂਚਿਤ ਕਰੋ
 label.konferenzName: Name der Konferenz
 label.start: Start
 label.dauerKonferenz: Dauer der Konferenz
