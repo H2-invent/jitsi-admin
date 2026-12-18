@@ -14,6 +14,7 @@ help.roomDocumentsDrop: PDFファイルをここにドラッグするか、ク�
 help.roomDocumentsEmpty: まだドキュメントがアップロードされていません。
 button.roomDocumentsShow: ドキュメントを表示
 button.roomDocumentsRemove: ドキュメントを削除
+button.roomDocumentsUploadAndNotify: アップロードして参加者にメールで通知
 label.konferenzName: 会議の名前
 label.start: 開始
 label.dauerKonferenz: 会議の時間

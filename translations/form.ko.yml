@@ -14,6 +14,7 @@ help.roomDocumentsDrop: PDF 파일을 여기로 끌거나 클릭하여 선택하
 help.roomDocumentsEmpty: 아직 업로드된 문서가 없습니다.
 button.roomDocumentsShow: 문서 보기
 button.roomDocumentsRemove: 문서 삭제
+button.roomDocumentsUploadAndNotify: 업로드하고 참가자에게 이메일로 알림
 label.konferenzName: Name der Konferenz
 label.start: Start
 label.dauerKonferenz: Dauer der Konferenz

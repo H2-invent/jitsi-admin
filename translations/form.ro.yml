@@ -14,6 +14,7 @@ help.roomDocumentsDrop: Trageți fișierele PDF aici sau faceți clic pentru a l
 help.roomDocumentsEmpty: Nu au fost încărcate documente încă.
 button.roomDocumentsShow: Afișează documentele
 button.roomDocumentsRemove: Șterge documentul
+button.roomDocumentsUploadAndNotify: Incarca si informeaza participantii prin e-mail
 label.konferenzName: Denumirea conferinței
 label.start: Start
 label.dauerKonferenz: Dauer der Konferenz
