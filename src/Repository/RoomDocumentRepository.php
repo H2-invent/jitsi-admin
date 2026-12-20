@@ -15,4 +15,20 @@ class RoomDocumentRepository extends ServiceEntityRepository
     {
         parent::__construct($registry, RoomDocument::class);
     }
+
+    /**
+     * Documents of conferences that ended before the given date.
+     *
+     * @return RoomDocument[]
+     */
+    public function findOfConferencesEndedBefore(\DateTimeImmutable $date): array
+    {
+        return $this->createQueryBuilder('d')
+            ->innerJoin('d.room', 'r')
+            ->andWhere('r.enddate IS NOT NULL')
+            ->andWhere('r.enddate < :date')
+            ->setParameter('date', $date)
+            ->getQuery()
+            ->getResult();
+    }
 }

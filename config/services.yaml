@@ -253,6 +253,10 @@ services:
         arguments:
             $testTransport: '@messenger.transport.test'
 
+    App\Command\CleanUpRoomDocumentsCommand:
+        arguments:
+            $roomDocumentRetentionDays: '%room_document_retention_days%'
+
     FFMpeg\FFMpeg:
         factory: ['FFMpeg\FFMpeg', 'create']
 
