@@ -24,7 +24,7 @@ final class Version20261029120190 extends AbstractMigration
 
         $table->modifyColumn('url', ['Type' => $stringType, 'NotNull' => true, 'Length' => 255]);
         $table->modifyColumn('app_id', ['Type' => $stringType, 'NotNull' => false, 'Length' => 255]);
-        $table->modifyColumn('app_secret', ['Type' => $stringType, 'NotNull' => false, 'Length' => 255]);
+        $table->modifyColumn('app_secret', ['Type' => $stringType, 'NotNull' => false, 'Length' => 1024]);
         $table->modifyColumn('logo_url', ['Type' => $stringType, 'NotNull' => false, 'Length' => 255]);
         $table->modifyColumn('smtp_host', ['Type' => $stringType, 'NotNull' => false, 'Length' => 255]);
         $table->modifyColumn('smtp_password', ['Type' => $stringType, 'NotNull' => false, 'Length' => 255]);
