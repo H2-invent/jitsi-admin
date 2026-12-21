@@ -14,11 +14,13 @@ use League\Flysystem\FilesystemOperator;
 use League\Flysystem\Local\LocalFilesystemAdapter;
 use League\Flysystem\UnableToDeleteFile;
 use League\Flysystem\UnableToWriteFile;
+use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\Filesystem\Filesystem as SymfonyFilesystem;
 use Symfony\Component\HttpFoundation\File\UploadedFile;
 
+#[AllowMockObjectsWithoutExpectations]
 class RoomDocumentServiceTest extends TestCase
 {
     private const string PDF_CONTENT = "%PDF-1.4\ntrailer\n<< /Root 1 0 R >>\n%%EOF\n";
@@ -172,6 +174,38 @@ class RoomDocumentServiceTest extends TestCase
         self::assertFalse($result->isSuccess());
         self::assertSame(RoomDocumentError::STORAGE_FAILED, $result->getErrorType());
         self::assertCount(0, $this->storedNames());
+    }
+
+    public function testReadStreamOpensTheStoredFile(): void
+    {
+        $document = (new RoomDocument())->setFileName('stored.pdf');
+        $this->storage->write('stored.pdf', self::PDF_CONTENT);
+
+        $result = $this->createService()->readStream($document);
+
+        self::assertTrue($result->isSuccess());
+        $stream = $result->getData();
+        self::assertIsResource($stream);
+        self::assertSame(self::PDF_CONTENT, stream_get_contents($stream));
+        fclose($stream);
+    }
+
+    public function testReadStreamReportsAFailureWithoutAFilename(): void
+    {
+        $result = $this->createService()->readStream(new RoomDocument());
+
+        self::assertFalse($result->isSuccess());
+        self::assertSame(RoomDocumentError::FILE_MISSING, $result->getErrorType());
+    }
+
+    public function testReadStreamReportsAVanishedFile(): void
+    {
+        $document = (new RoomDocument())->setFileName('never-written.pdf');
+
+        $result = $this->createService()->readStream($document);
+
+        self::assertFalse($result->isSuccess());
+        self::assertSame(RoomDocumentError::FILE_MISSING, $result->getErrorType());
     }
 
     public function testDeleteRemovesTheFileAndTheDocument(): void

@@ -426,10 +426,6 @@ class RoomDocumentControllerTest extends WebTestCase
             'Protokoll.pdf',
             (string) $client->getResponse()->headers->get('Content-Disposition')
         );
-        self::assertStringContainsString(
-            'Protokoll.pdf',
-            (string) $client->getResponse()->headers->get('Content-Disposition')
-        );
         self::assertSame(strlen(self::PDF_CONTENT), (int) $client->getResponse()->headers->get('Content-Length'));
         self::assertNotNull($document->getId());
     }
