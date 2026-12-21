@@ -2629,6 +2629,10 @@ Votre adresse e-mail : {email}</target>
         <source>Fehler beim Speichern der Hot Standby Einstellung</source>
         <target state="translated">Erreur lors de l'enregistrement du paramètre Hot Standby</target>
       </trans-unit>
+      <trans-unit id="dK7.mQ3" resname="[Videokonferenz] Neue Dokumente zu {name}">
+        <source>[Videokonferenz] Neue Dokumente zu {name}</source>
+        <target state="translated">[Visioconférence] Nouveaux documents pour {name}</target>
+      </trans-unit>
       <trans-unit id="dK7.mQ2" resname="Dokumente">
         <source>Dokumente</source>
         <target state="translated">Documents</target>

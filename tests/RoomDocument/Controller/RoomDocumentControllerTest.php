@@ -590,8 +590,11 @@ class RoomDocumentControllerTest extends WebTestCase
         self::assertInstanceOf(RawMessage::class, $message);
         self::assertEmailSubjectContains($message, $room->getName());
         self::assertEmailHtmlBodyContains($message, '/documents/' . $room->getUid());
-        // the deletion deadline is stated in the mail
-        $deadline = (new \DateTimeImmutable())->modify('+7 days');
+        // the deletion deadline is anchored on the end of the conference, not on today
+        $end = $room->getEnddate() ?? $room->getStart();
+        self::assertInstanceOf(\DateTimeImmutable::class, $end);
+        $retentionDays = (int) self::getContainer()->getParameter('room_document_retention_days');
+        $deadline = $end->modify('+' . $retentionDays . ' days');
         self::assertEmailHtmlBodyContains($message, $deadline->format('d.m.Y'));
     }
 

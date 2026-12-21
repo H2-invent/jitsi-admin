@@ -2626,6 +2626,10 @@ Ihre E-Mail-Adresse: {email}</target>
         <source>Recording</source>
         <target state="needs-translation">Recording</target>
       </trans-unit>
+      <trans-unit id="dK7.mQ3" resname="[Videokonferenz] Neue Dokumente zu {name}">
+        <source>[Videokonferenz] Neue Dokumente zu {name}</source>
+        <target state="translated">[화상 회의] {name}의 새 문서</target>
+      </trans-unit>
       <trans-unit id="dK7.mQ2" resname="Dokumente">
         <source>Dokumente</source>
         <target state="translated">문서</target>
