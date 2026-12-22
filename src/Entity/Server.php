@@ -26,7 +26,7 @@ class Server
     #[ORM\Column(type: Types::STRING, length: 255, nullable: true)]
     private ?string $appId = null;
 
-    #[ORM\Column(type: Types::STRING, length: 1024, nullable: true)]
+    #[ORM\Column(type: Types::STRING, length: 4096, nullable: true)]
     private ?string $appSecret = null;
 
     /**
