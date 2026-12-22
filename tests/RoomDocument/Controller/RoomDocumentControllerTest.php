@@ -10,6 +10,7 @@ use App\Entity\Rooms;
 use App\Enums\RepeatTypeEnum;
 use App\Helper\UidGeneratorHelper;
 use App\Entity\User;
+use App\Form\Type\RoomDocumentUploadType;
 use App\Repository\RoomsRepository;
 use App\Repository\UserRepository;
 use App\Service\RoomDocumentService;
@@ -73,6 +74,19 @@ class RoomDocumentControllerTest extends WebTestCase
         self::assertCount(1, $crawler->filter('input[type="file"][name="room_document_upload[files][]"]'));
         self::assertCount(1, $crawler->filter('input[type="file"][accept="application/pdf"]'));
         self::assertSelectorExists('#roomDocumentEmpty');
+
+        // The intent field is what tells the two buttons apart; it has to be in the form.
+        self::assertSame(
+            RoomDocumentUploadType::INTENT_UPLOAD,
+            $crawler->filter('input[name="room_document_upload[intent]"]')->attr('value')
+        );
+        $buttons = $crawler->filter('form[name="room_document_upload"] button');
+        self::assertGreaterThanOrEqual(2, $buttons->count());
+        $values = [];
+        foreach ($buttons as $button) {
+            $values[] = $button->getAttribute('value');
+        }
+        self::assertContains(RoomDocumentUploadType::INTENT_UPLOAD_AND_NOTIFY, $values);
     }
 
     public function testModeratorUploadsADocument(): void
@@ -372,7 +386,11 @@ class RoomDocumentControllerTest extends WebTestCase
         self::assertSelectorNotExists('#roomDocumentParticipantList');
     }
 
-    public function testParticipantGateIsOpenForOpenConferences(): void
+    /**
+     * An "open" conference only disables the participant list for joining. The join flow
+     * still asks for the e-mail, so the document gate does the same.
+     */
+    public function testParticipantGateAsksForTheEmailEvenForOpenConferences(): void
     {
         $client = static::createClient();
         $room = $this->room();
@@ -383,8 +401,8 @@ class RoomDocumentControllerTest extends WebTestCase
         $client->request('GET', $this->participantUrl($room));
 
         self::assertResponseIsSuccessful();
-        self::assertSelectorExists('#roomDocumentParticipantList');
-        self::assertSelectorNotExists('input[name="room_document_participant[email]"]');
+        self::assertSelectorExists('input[name="room_document_participant[email]"]');
+        self::assertSelectorNotExists('#roomDocumentParticipantList');
     }
 
     public function testParticipantGateRejectsAnUnknownConference(): void
@@ -465,7 +483,7 @@ class RoomDocumentControllerTest extends WebTestCase
         self::assertResponseStatusCodeSame(Response::HTTP_NOT_FOUND);
     }
 
-    public function testParticipantDownloadIsOpenForOpenConferences(): void
+    public function testParticipantDownloadOfAnOpenConferenceStillNeedsTheGate(): void
     {
         $client = static::createClient();
         $room   = $this->room();
@@ -475,8 +493,7 @@ class RoomDocumentControllerTest extends WebTestCase
 
         $client->request('GET', $this->downloadUrl($room, $document));
 
-        self::assertResponseIsSuccessful();
-        self::assertSame('application/pdf', $client->getResponse()->headers->get('Content-Type'));
+        self::assertResponseRedirects($this->participantUrl($room));
     }
 
     public function testParticipantDownloadIsDisabledByTheFeatureFlag(): void
@@ -573,7 +590,7 @@ class RoomDocumentControllerTest extends WebTestCase
             $this->url('room_document_upload', $room),
             ['room_document_upload' => [
                 '_token' => $this->csrfToken($client, $room),
-                'submitAndNotify' => '',
+                'intent' => RoomDocumentUploadType::INTENT_UPLOAD_AND_NOTIFY,
             ]],
             ['room_document_upload' => ['files' => [$this->pdf('Protokoll.pdf')]]]
         );
@@ -603,13 +620,45 @@ class RoomDocumentControllerTest extends WebTestCase
             $this->url('room_document_upload', $room),
             ['room_document_upload' => [
                 '_token' => $this->csrfToken($client, $room),
+                // Dropzone copies every button of the form into the request, so both
+                // arrive with an empty value - only the intent decides what happens.
                 'submit' => '',
+                'submitAndNotify' => '',
+                'intent' => RoomDocumentUploadType::INTENT_UPLOAD,
             ]],
             ['room_document_upload' => ['files' => [$this->pdf('Protokoll.pdf')]]]
         );
 
         self::assertResponseRedirects();
         self::assertEmailCount(0);
+    }
+
+    /**
+     * Dropzone's _addFormElementData() copies every input AND button of the form into the
+     * request, so both submit buttons arrive with an empty value and Symfony reports both
+     * of them as clicked. Without the explicit intent the notify button looked pressed on
+     * every upload and every moderator mailed all participants by accident.
+     */
+    public function testTheActualDropzonePayloadDoesNotNotifyOnAPlainUpload(): void
+    {
+        [$client, $room] = $this->loginModerator();
+        self::assertGreaterThan(0, $room->getUser()->count(), 'Test setup: the conference needs participants');
+
+        $client->request(
+            'POST',
+            $this->url('room_document_upload', $room),
+            ['room_document_upload' => [
+                '_token'          => $this->csrfToken($client, $room),
+                'submit'          => '',
+                'submitAndNotify' => '',
+                'intent'          => RoomDocumentUploadType::INTENT_UPLOAD,
+            ]],
+            ['room_document_upload' => ['files' => [$this->pdf('Protokoll.pdf')]]]
+        );
+
+        self::assertResponseRedirects();
+        self::assertCount(0, self::getMailerMessages(), 'A plain upload must not notify the participants');
+        self::assertCount(1, $this->documents());
     }
 
     public function testAnotherUserCannotOpenTheModal(): void

@@ -5,3 +5,6 @@ ADDRESSBOOK_CONFIRM_TITLE: Confirmation
 ADDRESSBOOK_CONFIRM_TEXT: Wollen Sie die Aktion durchführen?
 ADDRESSBOOK_CONFIRM_CANCEL: Annuler
 ADDRESSBOOK_CONFIRM_OK: Ok
+ROOM_DOCUMENTS_REMOVE_FILE: Supprimer
+ROOM_DOCUMENTS_UPLOADED: Documents téléversés
+ROOM_DOCUMENTS_PICK_FILE: Veuillez d'abord sélectionner un fichier PDF

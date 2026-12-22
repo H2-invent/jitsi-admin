@@ -2634,6 +2634,22 @@ Ihre E-Mail-Adresse: {email}</target>
         <source>Dokumente</source>
         <target state="translated">Documente</target>
       </trans-unit>
-    </body>
+        <trans-unit id="roomDocumentsMail1" resname="Neue Dokumente zur Videokonferenz">
+        <source>Neue Dokumente zur Videokonferenz</source>
+        <target state="translated">Documente noi pentru videoconferință</target>
+      </trans-unit>
+      <trans-unit id="roomDocumentsMail2" resname="Zu der Videokonferenz {name} wurden neue Dokumente hinterlegt. Sie koennen diese ueber den folgenden Link einsehen.">
+        <source>Zu der Videokonferenz {name} wurden neue Dokumente hinterlegt. Sie koennen diese ueber den folgenden Link einsehen.</source>
+        <target state="translated">Au fost adăugate documente noi la videoconferința {name}. Le puteți vizualiza prin următorul link.</target>
+      </trans-unit>
+      <trans-unit id="roomDocumentsMail3" resname="Dokumente anzeigen">
+        <source>Dokumente anzeigen</source>
+        <target state="translated">Afișează documentele</target>
+      </trans-unit>
+      <trans-unit id="roomDocumentsMail4" resname="Die Dokumente werden am {date} geloescht.">
+        <source>Die Dokumente werden am {date} geloescht.</source>
+        <target state="translated">Documentele vor fi șterse la {date}.</target>
+      </trans-unit>
+  </body>
   </file>
 </xliff>

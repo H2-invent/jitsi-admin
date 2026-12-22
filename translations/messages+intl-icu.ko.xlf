@@ -2634,6 +2634,22 @@ Ihre E-Mail-Adresse: {email}</target>
         <source>Dokumente</source>
         <target state="translated">문서</target>
       </trans-unit>
-    </body>
+        <trans-unit id="roomDocumentsMail1" resname="Neue Dokumente zur Videokonferenz">
+        <source>Neue Dokumente zur Videokonferenz</source>
+        <target state="translated">화상 회의 새 문서</target>
+      </trans-unit>
+      <trans-unit id="roomDocumentsMail2" resname="Zu der Videokonferenz {name} wurden neue Dokumente hinterlegt. Sie koennen diese ueber den folgenden Link einsehen.">
+        <source>Zu der Videokonferenz {name} wurden neue Dokumente hinterlegt. Sie koennen diese ueber den folgenden Link einsehen.</source>
+        <target state="translated">화상 회의 {name}에 새 문서가 추가되었습니다. 다음 링크에서 확인할 수 있습니다.</target>
+      </trans-unit>
+      <trans-unit id="roomDocumentsMail3" resname="Dokumente anzeigen">
+        <source>Dokumente anzeigen</source>
+        <target state="translated">문서 보기</target>
+      </trans-unit>
+      <trans-unit id="roomDocumentsMail4" resname="Die Dokumente werden am {date} geloescht.">
+        <source>Die Dokumente werden am {date} geloescht.</source>
+        <target state="translated">문서는 {date}에 삭제됩니다.</target>
+      </trans-unit>
+  </body>
   </file>
 </xliff>

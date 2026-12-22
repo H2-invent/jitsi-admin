@@ -2,6 +2,9 @@
 import Dropzone from 'dropzone';
 import 'dropzone/dist/dropzone.css';
 import {setSnackbar} from './myToastr';
+import {trans} from '../translator';
+
+const DOMAIN = 'ux_message';
 
 const DROP_AREA_ID = 'roomDocumentDropzone';
 const PREVIEW_ID = 'roomDocumentPreview';
@@ -70,7 +73,7 @@ function initDocumentUpload(scope) {
         clickable: '#' + DROP_AREA_ID,
         previewsContainer: '#' + PREVIEW_ID,
         addRemoveLinks: true,
-        dictRemoveFile: 'Entfernen',
+        dictRemoveFile: trans('ROOM_DOCUMENTS_REMOVE_FILE', {}, DOMAIN),
         dictDefaultMessage: '',
         headers: {'X-Requested-With': 'XMLHttpRequest'},
     });
@@ -94,13 +97,19 @@ function initDocumentUpload(scope) {
         }
         appendDocuments(uploaded);
         uploaded.length = 0;
-        setSnackbar('Dokumente hochgeladen', '', 'green', false, '0x00', 4000);
+        setSnackbar(trans('ROOM_DOCUMENTS_UPLOADED', {}, DOMAIN), '', 'green', false, '0x00', 4000);
     });
 
     form.addEventListener('submit', function (event) {
         event.preventDefault();
+        // Dropzone copies every button of the form into the request, so the server
+        // cannot tell which one was pressed. The intent is set explicitly instead.
+        const intent = form.querySelector('input[name="room_document_upload[intent]"]');
+        if (intent && event.submitter && event.submitter.value) {
+            intent.value = event.submitter.value;
+        }
         if (dropzone.getQueuedFiles().length === 0) {
-            setSnackbar('Bitte zuerst eine PDF-Datei auswählen', '', 'red', false, '0x00', 5000);
+            setSnackbar(trans('ROOM_DOCUMENTS_PICK_FILE', {}, DOMAIN), '', 'red', false, '0x00', 5000);
 
             return;
         }

@@ -2634,6 +2634,22 @@ Ihre E-Mail-Adresse: {email}</target>
         <source>Dokumente</source>
         <target state="translated">Tài liệu</target>
       </trans-unit>
-    </body>
+        <trans-unit id="roomDocumentsMail1" resname="Neue Dokumente zur Videokonferenz">
+        <source>Neue Dokumente zur Videokonferenz</source>
+        <target state="translated">Tài liệu mới cho hội nghị truyền hình</target>
+      </trans-unit>
+      <trans-unit id="roomDocumentsMail2" resname="Zu der Videokonferenz {name} wurden neue Dokumente hinterlegt. Sie koennen diese ueber den folgenden Link einsehen.">
+        <source>Zu der Videokonferenz {name} wurden neue Dokumente hinterlegt. Sie koennen diese ueber den folgenden Link einsehen.</source>
+        <target state="translated">Tài liệu mới đã được thêm vào hội nghị truyền hình {name}. Bạn có thể xem chúng qua liên kết sau.</target>
+      </trans-unit>
+      <trans-unit id="roomDocumentsMail3" resname="Dokumente anzeigen">
+        <source>Dokumente anzeigen</source>
+        <target state="translated">Hiển thị tài liệu</target>
+      </trans-unit>
+      <trans-unit id="roomDocumentsMail4" resname="Die Dokumente werden am {date} geloescht.">
+        <source>Die Dokumente werden am {date} geloescht.</source>
+        <target state="translated">Tài liệu sẽ bị xóa vào {date}.</target>
+      </trans-unit>
+  </body>
   </file>
 </xliff>

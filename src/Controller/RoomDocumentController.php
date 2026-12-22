@@ -18,7 +18,6 @@ use Doctrine\Persistence\ManagerRegistry;
 use Psr\Log\LoggerInterface;
 use Symfony\Component\DependencyInjection\ParameterBag\ParameterBagInterface;
 use Symfony\Component\Form\FormInterface;
-use Symfony\Component\Form\SubmitButton;
 use Symfony\Component\HttpFoundation\File\UploadedFile;
 use Symfony\Component\HttpFoundation\HeaderUtils;
 use Symfony\Component\HttpFoundation\Request;
@@ -134,7 +133,6 @@ class RoomDocumentController extends JitsiAdminController
         }
 
         $session = $request->getSession();
-        $isOpenConference = (bool) $room->getTotalOpenRooms() || $room->getPersistantRoom() === true;
         $snack = null;
 
         $form = $this->createForm(RoomDocumentParticipantType::class);
@@ -155,14 +153,13 @@ class RoomDocumentController extends JitsiAdminController
             );
         }
 
-        $hasAccess = $isOpenConference || $session->get($this->accessKey($room)) !== null;
+        $hasAccess = $session->get($this->accessKey($room)) !== null;
 
         return $this->render(
             'room_document/participant.html.twig',
             [
                 'room' => $room,
                 'form' => $form->createView(),
-                'isOpenConference' => $isOpenConference,
                 'hasAccess' => $hasAccess,
                 'snack' => $snack,
                 'documents' => $hasAccess ? $room->getDocuments() : [],
@@ -196,8 +193,9 @@ class RoomDocumentController extends JitsiAdminController
             throw new NotFoundHttpException('This document does not exist');
         }
 
-        $isOpenConference = (bool) $room->getTotalOpenRooms() || $room->getPersistantRoom() === true;
-        $hasAccess        = $isOpenConference || $request->getSession()->get($this->accessKey($room)) !== null;
+        // The gate is the only way in, exactly like in the join flow: an "open"
+        // conference does not lift the participant list for its documents.
+        $hasAccess = $request->getSession()->get($this->accessKey($room)) !== null;
         if (!$hasAccess) {
             // The visitor did not pass the gate yet, so send them there instead of a bare error.
             return $this->redirectToRoute('room_document_participant', ['uid' => $uid]);
@@ -279,17 +277,19 @@ class RoomDocumentController extends JitsiAdminController
     }
 
     /**
+     * Dropzone copies every button of the form into the upload request, so both submit
+     * buttons arrive with an empty value and {@see SubmitButton::isClicked()} reports
+     * both of them as pressed. The explicit intent field is what tells them apart.
+     *
      * @param FormInterface<array<string, mixed>> $form
      */
     private function wantsNotification(FormInterface $form): bool
     {
-        if (!$form->has('submitAndNotify')) {
+        if (!$form->has('intent')) {
             return false;
         }
 
-        $button = $form->get('submitAndNotify');
-
-        return $button instanceof SubmitButton && $button->isClicked();
+        return $form->get('intent')->getData() === RoomDocumentUploadType::INTENT_UPLOAD_AND_NOTIFY;
     }
 
     /**

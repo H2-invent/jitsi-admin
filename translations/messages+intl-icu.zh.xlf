@@ -2627,6 +2627,22 @@ Ihre E-Mail-Adresse: {email}</target>
         <source>Dokumente</source>
         <target state="translated">文档</target>
       </trans-unit>
-    </body>
+        <trans-unit id="roomDocumentsMail1" resname="Neue Dokumente zur Videokonferenz">
+        <source>Neue Dokumente zur Videokonferenz</source>
+        <target state="translated">视频会议的新文档</target>
+      </trans-unit>
+      <trans-unit id="roomDocumentsMail2" resname="Zu der Videokonferenz {name} wurden neue Dokumente hinterlegt. Sie koennen diese ueber den folgenden Link einsehen.">
+        <source>Zu der Videokonferenz {name} wurden neue Dokumente hinterlegt. Sie koennen diese ueber den folgenden Link einsehen.</source>
+        <target state="translated">视频会议 {name} 已添加新文档。您可以通过以下链接查看。</target>
+      </trans-unit>
+      <trans-unit id="roomDocumentsMail3" resname="Dokumente anzeigen">
+        <source>Dokumente anzeigen</source>
+        <target state="translated">显示文档</target>
+      </trans-unit>
+      <trans-unit id="roomDocumentsMail4" resname="Die Dokumente werden am {date} geloescht.">
+        <source>Die Dokumente werden am {date} geloescht.</source>
+        <target state="translated">文档将于 {date} 删除。</target>
+      </trans-unit>
+  </body>
   </file>
 </xliff>

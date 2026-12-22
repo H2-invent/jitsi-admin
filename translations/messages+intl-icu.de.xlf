@@ -2686,6 +2686,22 @@ Ihre E-Mail-Adresse: {email}</target>
         <source>Dokumente</source>
         <target state="translated">Dokumente</target>
       </trans-unit>
-    </body>
+        <trans-unit id="roomDocumentsMail1" resname="Neue Dokumente zur Videokonferenz">
+        <source>Neue Dokumente zur Videokonferenz</source>
+        <target state="translated">Neue Dokumente zur Videokonferenz</target>
+      </trans-unit>
+      <trans-unit id="roomDocumentsMail2" resname="Zu der Videokonferenz {name} wurden neue Dokumente hinterlegt. Sie koennen diese ueber den folgenden Link einsehen.">
+        <source>Zu der Videokonferenz {name} wurden neue Dokumente hinterlegt. Sie koennen diese ueber den folgenden Link einsehen.</source>
+        <target state="translated">Zu der Videokonferenz {name} wurden neue Dokumente hinterlegt. Sie koennen diese ueber den folgenden Link einsehen.</target>
+      </trans-unit>
+      <trans-unit id="roomDocumentsMail3" resname="Dokumente anzeigen">
+        <source>Dokumente anzeigen</source>
+        <target state="translated">Dokumente anzeigen</target>
+      </trans-unit>
+      <trans-unit id="roomDocumentsMail4" resname="Die Dokumente werden am {date} geloescht.">
+        <source>Die Dokumente werden am {date} geloescht.</source>
+        <target state="translated">Die Dokumente werden am {date} geloescht.</target>
+      </trans-unit>
+  </body>
   </file>
 </xliff>
