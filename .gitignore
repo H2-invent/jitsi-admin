@@ -73,3 +73,9 @@ repairLog.txt
 
 /backend_public.pem
 /backend_private.pem
+
+###> cypress ###
+/cypress/screenshots/
+/cypress/videos/
+/cypress/downloads/
+###< cypress ###

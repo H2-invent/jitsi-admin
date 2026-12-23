@@ -1,5 +1,10 @@
 # Features, Improvements, and Bug Fixes in Jitsi Admin
 
+## 1.8
+### 🚀 Features:
+* Add a Cypress end-to-end test suite covering the homepage, the Keycloak login and the registration entry point (`npm run test:e2e`)
+* Extend the Cypress suite to the dashboard, server setup, conference lifecycle (create/edit/clone/delete), address book, profile settings, participants and repeating-conference creation
+
 ## 1.7
 ### 🚀 Features:
 * Make ad-hoc calls skip lobby

@@ -7,6 +7,7 @@
         "@symfony/ux-translator": "file:vendor/symfony/ux-translator/assets",
         "@symfony/webpack-encore": "^6.0.0",
         "core-js": "^3.8.1",
+        "cypress": "^16.6.0",
         "intl-messageformat": "^10.5.11",
         "regenerator-runtime": "^0.13.7",
         "sass-loader": "^16.0.8",
@@ -24,7 +25,13 @@
         "dev": "encore dev",
         "watch": "encore dev --watch",
         "build": "encore production --progress",
-        "start-ws": "node --env-file=.env.local nodejs"
+        "start-ws": "node --env-file=.env.local nodejs",
+        "cypress:open": "cypress open",
+        "cypress:run": "cypress run --browser electron",
+        "test:e2e": "cypress run --browser electron",
+        "test:e2e:watch": "cypress run --browser chrome --headed",
+        "test:e2e:ui": "cypress open --browser chrome",
+        "test:e2e:slow": "CYPRESS_SLOW_MODE_MS=800 cypress run --browser chrome --headed"
     },
     "dependencies": {
         "@dmuy/datepicker": "^2.0.1",
