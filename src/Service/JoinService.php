@@ -8,6 +8,7 @@ use App\Entity\Rooms;
 use App\Entity\User;
 use App\UtilsHelper;
 use Doctrine\ORM\EntityManagerInterface;
+use Psr\Log\LoggerInterface;
 use Symfony\Bundle\SecurityBundle\Security;
 use Symfony\Component\DependencyInjection\ParameterBag\ParameterBagInterface;
 use Symfony\Component\HttpFoundation\RedirectResponse;
@@ -24,7 +25,8 @@ class JoinService
         private readonly ParameterBagInterface  $parameterBag,
         private readonly EntityManagerInterface $em,
         private readonly TranslatorInterface    $translator,
-        private readonly Security               $security
+        private readonly Security               $security,
+        private readonly LoggerInterface        $logger
     ) {
     }
 
@@ -93,7 +95,11 @@ class JoinService
                 '{to}'   => $endPrint->format('d.m.Y H:i T')
             ]);
             $color = 'danger';
-        } catch (\Exception) {
+        } catch (\Exception $e) {
+            $this->logger->error('Could not compute the join window for the room', [
+                'room' => $room->getId(),
+                'exception' => $e,
+            ]);
         }
 
         return null;
