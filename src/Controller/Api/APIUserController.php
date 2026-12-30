@@ -86,7 +86,7 @@ class APIUserController extends JitsiAdminController
     public function removeUserFromRoom(LicenseService $licenseService, Request $request, RoomService $roomService): Response
     {
         $room   = $this->doctrine->getRepository(Rooms::class)->findOneBy(['uidReal' => $request->get('uid')]);
-        if (!$this->bearerTokenAuthHelper->isAuthorizedForServer($request, $room?->getServer()) || !$licenseService->verify($room->getServer())) {
+        if (!$this->bearerTokenAuthHelper->isAuthorizedForServer($request, $room?->getServer()) || !$licenseService->verify($room?->getServer())) {
             return new JsonResponse(['error' => true, 'text' => 'No Server found']);
         }
         $email = (string)$request->get('email');
