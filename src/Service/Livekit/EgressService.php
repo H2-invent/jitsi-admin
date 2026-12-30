@@ -57,7 +57,7 @@ class EgressService
             } catch (\Throwable $exception) {
                 $this->logger->error('Could not start the recording', ['room' => $rooms->getId(), 'exception' => $exception]);
 
-                return ['error' => true, 'message' => $exception->getMessage()];
+                return ['error' => true, 'message' => 'Could not start the recording'];
             }
 
             $this->logger->debug('Recording started ', [$recording]);
@@ -100,7 +100,7 @@ class EgressService
             );
         } catch (\Throwable $exception) {
             $this->logger->error('Could not stop the recording', ['recording' => $recording->getId(), 'exception' => $exception]);
-            return ['error' => true, 'message' => $exception->getMessage()];
+            return ['error' => true, 'message' => 'Could not stop the recording'];
         } finally {
             $recording->setUser(null);
             $this->entityManager->persist($recording);
