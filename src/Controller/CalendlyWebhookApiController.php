@@ -104,7 +104,10 @@ class CalendlyWebhookApiController extends AbstractController
                     return $this->redirectToRoute('dashboard');
                 }
             }
-        } catch (\Exception) {
+        } catch (\Throwable $exception) {
+            $this->logger->error('Could not process the calendly form', ['exception' => $exception]);
+            $this->addFlash('danger', $this->translator->trans('Fehler'));
+            return $this->redirectToRoute('dashboard');
         }
 
         return $this->render('calendly_webhook_api/form.html.twig', ['form' => $form->createView(), 'title' => $this->translator->trans('calendly.header')]);
@@ -118,6 +121,16 @@ class CalendlyWebhookApiController extends AbstractController
          */
         $user = $this->getUser();
         try {
+            // The token is needed to delete the webhook, so call calendly before the local data is removed.
+            if ($user->getCalendlyToken() && $user->getCalendlyWebhookId()) {
+                try {
+                    $this->callendlyConnect->cleanWebhooks($user, $user->getCalendlyWebhookId());
+                } catch (\Exception $exception) {
+                    $this->logger->error('Could not remove the calendly webhook', ['exception' => $exception]);
+                    $this->addFlash('danger', $exception->getMessage());
+                }
+            }
+
             $user->setCalendlyToken(null);
             $user->setCalendlyOrgUri(null);
             $user->setCalendlyUserUri(null);
@@ -126,13 +139,6 @@ class CalendlyWebhookApiController extends AbstractController
             $user->setCalendlySucessfullyAdded(false);
             $this->entityManager->persist($user);
             $this->entityManager->flush();
-
-            try {
-                $this->callendlyConnect->cleanWebhooks($user, $user->getCalendlyWebhookId());
-            } catch (\Exception $exception) {
-                $this->addFlash('danger', $exception->getMessage());
-                return $this->redirectToRoute('dashboard');
-            }
         } catch (\Exception $e) {
             $this->addFlash('danger', $e->getMessage());
             return $this->redirectToRoute('dashboard');
@@ -148,10 +154,11 @@ class CalendlyWebhookApiController extends AbstractController
         try {
             $body = json_decode($request->getContent(), true);
 
-            $userCalendly = $body['created_by'];
+            $userCalendly = $body['created_by'] ?? null;
             $this->logger->debug('searchgin for calendly User', ['calendly_user' => $userCalendly]);
-            $user = $this->userRepository->findOneBy(['calendly_user_uri' => $userCalendly]);
-            $this->logger->debug('calendly user found', ['user' => $user->getId()]);
+            // Without this check null would match the first user who has no calendly account.
+            $user = is_string($userCalendly) && $userCalendly !== '' ? $this->userRepository->findOneBy(['calendly_user_uri' => $userCalendly]) : null;
+            $this->logger->debug('calendly user found', ['user' => $user?->getId()]);
 
             if ($user) {
                 $event = $body['event'];
@@ -171,9 +178,10 @@ class CalendlyWebhookApiController extends AbstractController
                             $startTime = $startTime->setTimezone(new \DateTimeZone($body['payload']['timezone']));
                             $endTime   = new \DateTimeImmutable($body['payload']['scheduled_event']['end_time'], new \DateTimeZone('UTC'));
                             $endTime   = $endTime->setTimezone(new \DateTimeZone($body['payload']['timezone']));
-                            $duration  = $startTime->diff($endTime);
+                            // DateInterval::$i holds only the minutes part, e.g. 0 for a meeting of one hour
+                            $duration  = intdiv($endTime->getTimestamp() - $startTime->getTimestamp(), 60);
                             $eventNAme = $body['payload']['scheduled_event']['name'] . ' | ' . $body['payload']['name'] . ' from calendly';
-                            $newRoom   = $this->roomService->createRoom($user, $server, $startTime, $duration->i, $eventNAme);
+                            $newRoom   = $this->roomService->createRoom($user, $server, $startTime, $duration, $eventNAme);
                             $newRoom->setTimeZone($body['payload']['timezone']);
                             $newRoom->setCalendlyUri($body['payload']['event']);
                             $agenda = '';
@@ -212,9 +220,11 @@ class CalendlyWebhookApiController extends AbstractController
                 throw new NotFoundHttpException('not found');
             }
             return new JsonResponse(['result' => 'okay', 'error' => 0]);
-        } catch (\Exception $exception) {
-            $this->logger->error($exception->getMessage());
-            throw new NotFoundHttpException('not found');
+        } catch (NotFoundHttpException $exception) {
+            throw $exception;
+        } catch (\Throwable $exception) {
+            $this->logger->error('Calendly webhook failed', ['exception' => $exception]);
+            throw new NotFoundHttpException('not found', $exception);
         }
     }
 }

@@ -34,8 +34,12 @@ class RoomWebhookService
      */
     public function startWebhook(?array $data): ?string
     {
-        $res = 'No event defined';;
-        if (isset($data['event_name'])) {
+        $res = 'No event defined';
+        if (!isset($data['event_name'])) {
+            return $res;
+        }
+
+        try {
             switch ($data['event_name']) {
                 case 'muc-room-created':
                     $res = $this->roomCreated(
@@ -78,6 +82,10 @@ class RoomWebhookService
                     $this->logger->error('Wrong event_name', ['event_name' => $data['event_name']]);
                     $res = 'Wrong event_name';
             }
+        } catch (\Throwable $exception) {
+            // e.g. missing or wrong typed fields in the payload
+            $this->logger->error('Invalid webhook payload', ['event_name' => $data['event_name'], 'exception' => $exception]);
+            $res = 'ERROR';
         }
 
         return $res;
@@ -97,8 +105,8 @@ class RoomWebhookService
                 /** @var RoomsRepository $roomsRepository */
                 $roomsRepository = $this->em->getRepository(Rooms::class);
                 $room            = $roomsRepository->findRoomByCaseInsensitiveUid($roomName);
-            } catch (\Exception $exception) {
-                $this->logger->error($exception->getMessage());
+            } catch (\Throwable $exception) {
+                $this->logger->error('Could not search the room', ['room' => $roomName, 'exception' => $exception]);
             }
 
             if (!$room) {
@@ -142,8 +150,8 @@ class RoomWebhookService
 
             $this->em->persist($roomStatus);
             $this->em->flush();
-        } catch (\Exception $exception) {
-            $this->logger->error($exception->getMessage());
+        } catch (\Throwable $exception) {
+            $this->logger->error('Webhook failed', ['webhook' => __FUNCTION__, 'exception' => $exception]);
             return 'ERROR';
         }
 
@@ -218,13 +226,18 @@ class RoomWebhookService
             }
             $this->em->flush();
             $this->cleanRoomStatus($roomStatus);
-        } catch (\Exception $exception) {
-            $this->logger->error($exception->getMessage());
-            return $exception->getMessage();
+        } catch (\Throwable $exception) {
+            $this->logger->error('Webhook failed', ['webhook' => __FUNCTION__, 'exception' => $exception]);
+            return 'ERROR';
         }
 
-        if ($this->themeService->getApplicationProperties('SEND_REPORT_AFTER_MEETING') === '1') {
-            $this->sendSummaryViaEmailService->sendSummaryForRoom($room);
+        if ($room && (string)$this->themeService->getApplicationProperties('SEND_REPORT_AFTER_MEETING') === '1') {
+            try {
+                $this->sendSummaryViaEmailService->sendSummaryForRoom($room);
+            } catch (\Throwable $exception) {
+                // The room is already closed, a failed report must not fail the webhook.
+                $this->logger->error('Could not send the summary', ['room' => $room->getId(), 'exception' => $exception]);
+            }
         }
 
         return null;
@@ -274,8 +287,8 @@ class RoomWebhookService
             $roomStatus->addRoomStatusParticipant($roomPart);
             $this->em->persist($roomStatus);
             $this->em->flush();
-        } catch (\Exception $exception) {
-            $this->logger->error($exception->getMessage());
+        } catch (\Throwable $exception) {
+            $this->logger->error('Webhook failed', ['webhook' => __FUNCTION__, 'exception' => $exception]);
             return 'ERROR';
         }
 
@@ -317,8 +330,8 @@ class RoomWebhookService
 
             $this->em->persist($roomPart);
             $this->em->flush();
-        } catch (\Exception $exception) {
-            $this->logger->error($exception->getMessage());
+        } catch (\Throwable $exception) {
+            $this->logger->error('Webhook failed', ['webhook' => __FUNCTION__, 'exception' => $exception]);
             return 'ERROR';
         }
 

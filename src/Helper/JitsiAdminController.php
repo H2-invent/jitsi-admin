@@ -44,7 +44,8 @@ class JitsiAdminController extends AbstractController
     {
         $user = $this->getUser();
 
-        if (!$user) {
+        // find(null) throws an ORM exception, e.g. after the guest session has expired
+        if (!$user && $session->get('userId') !== null) {
             $user = $this->doctrine->getRepository(User::class)->find($session->get('userId'));
         }
 

@@ -8,7 +8,6 @@ use App\Service\Theme\ThemeService;
 use Doctrine\Persistence\ManagerRegistry;
 use KnpU\OAuth2ClientBundle\Client\ClientRegistry;
 use KnpU\OAuth2ClientBundle\Client\Provider\Auth0Client;
-use League\OAuth2\Client\Provider\Exception\IdentityProviderException;
 use Psr\Log\LoggerInterface;
 use Stevenmaguire\OAuth2\Client\Provider\Keycloak;
 use Symfony\Component\DependencyInjection\ParameterBag\ParameterBagInterface;
@@ -37,7 +36,7 @@ class LoginController extends JitsiAdminController
     }
 
     #[\Symfony\Component\Routing\Attribute\Route(path: '/login/auth0_login/check', name: 'connect_auth0_check')]
-    public function check(ClientRegistry $clientRegistry): void
+    public function check(ClientRegistry $clientRegistry): Response
     {
         // ** if you want to *authenticate* the user, then
         // leave this method blank and create a Guard authenticator
@@ -47,17 +46,14 @@ class LoginController extends JitsiAdminController
         $client = $clientRegistry->getClient('auth0_main');
 
         try {
-            $user = $client->fetchUser();
-
-            // do something with all this new power!
-            // e.g. $name = $user->getFirstName();
-            die;
-            // ...
-        } catch (IdentityProviderException) {
-            // something went wrong!
-            // probably you should return the reason to the user
-            die;
+            $client->fetchUser();
+        } catch (\Exception $exception) {
+            $this->logger->error('Auth0 login failed', ['exception' => $exception]);
+            $this->addFlash('danger', $this->translator->trans('Fehler'));
         }
+
+        // Never use die() here: it would stop the RoadRunner worker.
+        return $this->redirectToRoute('index');
     }
 
     #[\Symfony\Component\Routing\Attribute\Route(path: '/room/logout_keycloak', name: 'logout_keycloak')]

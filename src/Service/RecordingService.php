@@ -16,6 +16,7 @@ use App\Service\Result\Error\RecordingUploadError;
 use App\Service\Result\ServiceResult;
 use Doctrine\ORM\EntityManagerInterface;
 use Gaufrette\FilesystemInterface;
+use Psr\Log\LoggerInterface;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\Filesystem\Filesystem;
 use Symfony\Component\Finder\Finder;
@@ -38,6 +39,7 @@ class RecordingService
         private readonly MailerService          $mailer,
         private readonly TranslatorInterface    $translator,
         private readonly Environment            $environment,
+        private readonly LoggerInterface        $logger,
     ) {
     }
 
@@ -97,7 +99,8 @@ class RecordingService
                 stream_copy_to_stream($chunkFile, $finalFile);
                 fclose($chunkFile);
             }
-        } catch (Throwable) {
+        } catch (Throwable $exception) {
+            $this->logger->error('Could not merge the recording chunks', ['recording' => $recordingUid, 'exception' => $exception]);
             return ServiceResult::failure(RecordingFinalizeError::COULD_NOT_WRITE_FINAL_FILE);
         } finally {
             if (isset($finalFile) && is_resource($finalFile)) {
@@ -126,9 +129,18 @@ class RecordingService
         $this->entityManager->persist($uploadedFileEntity);
         $this->entityManager->flush();
 
-        $this->sendEmailAfterUploading($room->getModerator(), $room);
-
         $this->localFilesystem->remove($tempDir);
+
+        // The recording is saved. A failed notification must not trigger a messenger retry, as every
+        // retry would store the recording again.
+        $moderator = $room->getModerator();
+        if ($moderator !== null) {
+            try {
+                $this->sendEmailAfterUploading($moderator, $room);
+            } catch (Throwable $exception) {
+                $this->logger->error('Could not send the recording notification', ['room' => $room->getId(), 'exception' => $exception]);
+            }
+        }
 
         if ($room->isEnableTranscription() && $room->getServer()?->isEnableTranscription()) {
             $this->messageBus->dispatch(

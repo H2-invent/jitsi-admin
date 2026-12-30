@@ -40,6 +40,9 @@ class LobbyParticipantsController extends JitsiAdminController
     {
         $room      = $this->doctrine->getRepository(Rooms::class)->findOneBy(['uidReal' => $roomUid]);
         $user      = $this->doctrine->getRepository(User::class)->findOneBy(['uid' => $userUid]);
+        if (!$room || !$user) {
+            throw $this->createNotFoundException('Room or participant not found');
+        }
         $lobbyUser = $this->createLobbyUserService->createNewLobbyUser($user, $room, $type);
 
         return $this->render('lobby_participants/index.html.twig', [

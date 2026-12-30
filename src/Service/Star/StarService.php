@@ -45,7 +45,7 @@ class StarService
             return $res;
         }
         $res = new JsonResponse(['error' => false]);
-        $res->headers->set('Access-Control-Allow-Origin:', '*');
+        $res->headers->set('Access-Control-Allow-Origin', '*');
 
         return $res;
     }

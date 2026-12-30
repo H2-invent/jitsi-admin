@@ -45,7 +45,7 @@ class LiveKitEventSyncController extends AbstractController
             $this->logger->debug('livekit before parsing content');
             $event = $this->webhookReceiver->receive($content, null, true);
             $this->logger->debug('livekit event as json', ['json' => $event->serializeToJsonString()]);
-        } catch (\Exception $exception) {
+        } catch (\Throwable $exception) {
             $this->logger->error('livekit error', ['message' => $exception->getMessage()]);
             $this->logger->debug('livekit error', ['message' => 'Invalid event token found']);
 
@@ -56,6 +56,11 @@ class LiveKitEventSyncController extends AbstractController
 
         $this->logger->debug('livekit event token valid');
         $eventType   = $event->getEvent();
+        if (!$event->getRoom()) {
+            // e.g. egress_* and ingress_* events carry no room object
+            $this->logger->debug('livekit event without room ignored', ['event' => $eventType]);
+            return new JsonResponse(['error' => false]);
+        }
         $rawRoomName = $event->getRoom()->getName();
         $this->logger->debug('Roomname in Event', [$rawRoomName]);
 
@@ -79,13 +84,14 @@ class LiveKitEventSyncController extends AbstractController
                         'Content-Type' => 'application/json',
                     ],
                     'body'    => $content,
+                    'timeout' => 5,
                 ]);
 
                 $statusCode = $relayResponse->getStatusCode();
                 $relayBody  = $relayResponse->getContent(false); // false to prevent exceptions on non-2xx
 
                 $this->logger->debug('livekit relay response', ['status' => $statusCode, 'body' => $relayBody]);
-            } catch (\Exception $e) {
+            } catch (\Throwable $e) {
                 $this->logger->error('livekit relay error', ['message' => $e->getMessage()]);
             }
         }
@@ -120,6 +126,9 @@ class LiveKitEventSyncController extends AbstractController
                 );
                 break;
             case 'participant_left':
+                if (!$event->getParticipant()) {
+                    break;
+                }
                 $res = $this->webhookService->roomParticipantLeft(
                     false,
                     null,
@@ -129,6 +138,9 @@ class LiveKitEventSyncController extends AbstractController
                 );
                 break;
             case 'participant_joined':
+                if (!$event->getParticipant()) {
+                    break;
+                }
                 $res = $this->webhookService->roomParticipantJoin(
                     false,
                     null,
@@ -153,5 +165,3 @@ class LiveKitEventSyncController extends AbstractController
     }
 
 }
-
-;

@@ -33,13 +33,13 @@ class ServersController extends JitsiAdminController
         if ($request->get('id')) {
             $server = $this->doctrine->getRepository(Server::class)->findOneBy(['id' => $request->get('id')]);
 
-            foreach ($server->getkeycloakGroups() as $keycloakGroup) {
-                $originalKeycloakGroups->add($keycloakGroup);
-            }
-
-            if ($server->getAdministrator() !== $this->getUser()) {
+            if (!$server || $server->getAdministrator() !== $this->getUser()) {
                 $this->addFlash('danger', $translator->trans('Keine Berechtigung'));
                 return $this->redirectToRoute('dashboard');
+            }
+
+            foreach ($server->getkeycloakGroups() as $keycloakGroup) {
+                $originalKeycloakGroups->add($keycloakGroup);
             }
             $title = $translator->trans('Jitsi-Meet-Server bearbeiten');
         } else {
@@ -92,7 +92,7 @@ class ServersController extends JitsiAdminController
         LicenseService      $licenseService
     ): Response {
         $server = $this->doctrine->getRepository(Server::class)->findOneBy(['id' => $request->get('id')]);
-        if ($server->getAdministrator() !== $this->getUser()) {
+        if (!$server || $server->getAdministrator() !== $this->getUser()) {
             $this->addFlash('danger', $translator->trans('Keine Berechtigung'));
             return $this->redirectToRoute('dashboard');
         }
@@ -140,7 +140,7 @@ class ServersController extends JitsiAdminController
     ): Response {
         $newMember = [];
         $server    = $this->doctrine->getRepository(Server::class)->findOneBy(['id' => $request->get('id')]);
-        if ($server->getAdministrator() !== $this->getUser()) {
+        if (!$server || $server->getAdministrator() !== $this->getUser()) {
             $this->addFlash('danger', $translator->trans('Keine Berechtigung'));
             return $this->redirectToRoute('dashboard');
         }
@@ -180,7 +180,7 @@ class ServersController extends JitsiAdminController
         $user   = $this->doctrine->getRepository(User::class)->findOneBy(['id' => $request->get('user')]);
         $snack  = $translator->trans('Keine Berechtigung');
 
-        if ($server->getAdministrator() === $this->getUser() || $user === $this->getUser()) {
+        if ($server && $user && ($server->getAdministrator() === $this->getUser() || $user === $this->getUser())) {
             $server->removeUser($user);
             $em = $this->doctrine->getManager();
             $em->persist($server);
@@ -198,7 +198,7 @@ class ServersController extends JitsiAdminController
         $server = $this->doctrine->getRepository(Server::class)->findOneBy(['id' => $request->get('id')]);
         $snack  = $translator->trans('Keine Berechtigung');
 
-        if ($server->getAdministrator() === $this->getUser()) {
+        if ($server && $server->getAdministrator() === $this->getUser()) {
             $em          = $this->doctrine->getManager();
             $groupServer = $this->doctrine->getRepository(KeycloakGroupsToServers::class)->findBy(['server' => $server]);
             foreach ($groupServer as $data) {
@@ -221,7 +221,7 @@ class ServersController extends JitsiAdminController
     {
         $color  = 'success';
         $snack  = $translator->trans('SMTP Einstellungen korrekt. Sie sollten in Kürze eine Email erhalten');
-        $server = $this->doctrine->getRepository(Server::class)->find($request->get('id'));
+        $server = $this->doctrine->getRepository(Server::class)->find((int)$request->get('id'));
 
         if (!$server || $server->getAdministrator() != $this->getUser()) {
             $color = 'danger';
@@ -234,7 +234,7 @@ class ServersController extends JitsiAdminController
                     $this->logger->info('Build new Transport: ' . $server->getSmtpHost());
                     if ($server->getSmtpUsername()) {
                         $this->logger->info('The Transport is new and we take him');
-                        $dsn = 'smtp://' . $server->getSmtpUsername() . ':' . $server->getSmtpPassword() . '@' . $server->getSmtpHost() . ':' . $server->getSmtpPort() . '?verify_peer=false';
+                        $dsn = 'smtp://' . rawurlencode($server->getSmtpUsername()) . ':' . rawurlencode((string)$server->getSmtpPassword()) . '@' . $server->getSmtpHost() . ':' . $server->getSmtpPort() . '?verify_peer=false';
                     } else {
                         $dsn = 'smtp://' . $server->getSmtpHost() . ':' . $server->getSmtpPort() . '?verify_peer=false';
                     }
@@ -248,8 +248,8 @@ class ServersController extends JitsiAdminController
                 $transport = Transport::fromDsn($dsn);
                 $message   = new Email()
                     ->subject($translator->trans('Testmail vom Jitsi-Admin') . ' | ' . $server->getUrl())
-                    ->from(new Address($server->getSmtpEmail(), $server->getSmtpSenderName()))
-                    ->to($this->getUser()->getEmail())
+                    ->from(new Address((string)$server->getSmtpEmail(), (string)$server->getSmtpSenderName()))
+                    ->to((string)$this->getUser()?->getEmail())
                     ->html(
                         '<h1>' . $translator->trans('Sie haben einen SMTP-Server für Ihren Jitsi-Server erfolgreich eingerichtet') . '</h1>'
                         . $server->getSmtpHost() . '<br>'
@@ -257,7 +257,8 @@ class ServersController extends JitsiAdminController
                         . $server->getSmtpSenderName() . '<br>'
                     );
                 $transport->send($message);
-            } catch (\Exception $e) {
+            } catch (\Throwable $e) {
+                $this->logger->error('SMTP test failed', ['server' => $server->getId(), 'exception' => $e]);
                 $color = 'danger';
                 $snack = $translator->trans('Fehler') . ': ' . $e->getMessage();
             }

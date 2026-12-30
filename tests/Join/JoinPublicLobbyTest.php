@@ -41,7 +41,8 @@ class JoinPublicLobbyTest extends WebTestCase
         $permissionService->toggleLobbyModerator($room->getModerator(), $user, $room);
 
         $crawler = $client->request('GET', '/room/lobby/moderator/b/' . $room->getUidReal());
-        self::assertEquals(500, $client->getResponse()->getStatusCode());
+        // no guest session yet: redirected instead of failing with an internal server error
+        self::assertResponseRedirects('/room/dashboard');
 
         $crawler = $client->request('GET', '/join');
         $this->assertResponseIsSuccessful();
@@ -103,7 +104,8 @@ class JoinPublicLobbyTest extends WebTestCase
 
 
         $crawler = $client->request('GET', '/room/lobby/moderator/b/' . $room->getUidReal());
-        self::assertEquals(500, $client->getResponse()->getStatusCode());
+        // no guest session yet: redirected instead of failing with an internal server error
+        self::assertResponseRedirects('/room/dashboard');
 
 
         $crawler = $client->request('GET', '/join');
@@ -152,7 +154,8 @@ class JoinPublicLobbyTest extends WebTestCase
 
 
         $crawler = $client->request('GET', '/room/lobby/moderator/b/' . $room->getUidReal());
-        self::assertEquals(500, $client->getResponse()->getStatusCode());
+        // no guest session yet: redirected instead of failing with an internal server error
+        self::assertResponseRedirects('/room/dashboard');
 
 
         $crawler = $client->request('GET', '/join');

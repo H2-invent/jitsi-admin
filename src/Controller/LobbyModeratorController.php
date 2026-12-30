@@ -56,7 +56,7 @@ class LobbyModeratorController extends JitsiAdminController
         $this->logger->log(
             'error',
             'User trys to enter Lobby which he is no moderator of',
-            ['room' => $room->getId(), 'user' => $this->getSessionUser($request->getSession())]
+            ['room' => $room?->getId(), 'user' => $this->getSessionUser($request->getSession())?->getId()]
         );
 
         return $this->redirectToRoute('dashboard');
@@ -70,7 +70,7 @@ class LobbyModeratorController extends JitsiAdminController
             $this->logger->log(
                 'error',
                 'User trys to enter room which he is no moderator of',
-                ['room' => $roomL->getId(), 'user' => $this->getUser()->getUserIdentifier()]
+                ['room' => $roomL?->getId(), 'user' => $this->getSessionUser($request->getSession())?->getId()]
             );
             $this->addFlash('danger', $this->translator->trans('Fehler'));
             return $this->redirectToRoute('dashboard');
@@ -100,7 +100,7 @@ class LobbyModeratorController extends JitsiAdminController
             $this->logger->log(
                 'error',
                 'User trys to enter room which he is no moderator of',
-                ['room' => $room->getId(), 'user' => $this->getUser()->getUserIdentifier()]
+                ['room' => $room?->getId(), 'user' => $this->getSessionUser($request->getSession())?->getId()]
             );
             return new JsonResponse(['error' => false, 'message' => $this->translator->trans('lobby.moderator.accept.error'), 'color' => 'danger']);
         }
@@ -124,7 +124,7 @@ class LobbyModeratorController extends JitsiAdminController
             $this->logger->log(
                 'error',
                 'User trys to enter room which he is no moderator of',
-                ['room' => $room->getId(), 'user' => $this->getUser()->getUserIdentifier()]
+                ['room' => $room?->getId(), 'user' => $this->getSessionUser($request->getSession())?->getId()]
             );
             return new JsonResponse(['error' => false, 'message' => $this->translator->trans('lobby.moderator.accept.error'), 'color' => 'danger']);
         }
@@ -161,7 +161,7 @@ class LobbyModeratorController extends JitsiAdminController
             $this->logger->log(
                 'error',
                 'User trys to enter room which he is no moderator of',
-                ['room' => $room->getId(), 'user' => $this->getUser()->getUserIdentifier()]
+                ['room' => $room?->getId(), 'user' => $this->getSessionUser($request->getSession())?->getId()]
             );
             return new JsonResponse(['error' => false, 'message' => $this->translator->trans('lobby.moderator.accept.error'), 'color' => 'danger']);
         }
@@ -174,8 +174,8 @@ class LobbyModeratorController extends JitsiAdminController
                 $em->persist($session);
                 $em->flush();
             }
-        } catch (\Exception $exception) {
-            $this->logger->error($exception->getMessage());
+        } catch (\Throwable $exception) {
+            $this->logger->error('Could not detach the caller session', ['exception' => $exception]);
         }
 
         $em->remove($lobbyUser);

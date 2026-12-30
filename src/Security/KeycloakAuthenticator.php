@@ -23,6 +23,7 @@ use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 use Symfony\Component\Routing\RouterInterface;
 use Symfony\Component\Security\Core\Authentication\Token\TokenInterface;
 use Symfony\Component\Security\Core\Exception\AuthenticationException;
+use Symfony\Component\Security\Core\Exception\UserNotFoundException;
 use Symfony\Component\Security\Http\Authenticator\Passport\Badge\UserBadge;
 use Symfony\Component\Security\Http\Authenticator\Passport\Passport;
 use Symfony\Component\Security\Http\Authenticator\Passport\SelfValidatingPassport;
@@ -65,31 +66,25 @@ class KeycloakAuthenticator extends OAuth2Authenticator implements Authenticatio
             )
         ]);
 
-        $request->getSession()->set('id_token', $accessToken->getValues()['id_token']);
+        $request->getSession()->set('id_token', $accessToken->getValues()['id_token'] ?? null);
         $passport = new SelfValidatingPassport(
             new UserBadge(
                 $accessToken->getToken(),
                 function () use ($accessToken, $client) {
                     /** @var KeycloakResourceOwner $keycloakUser */
                     $keycloakUser = $client->fetchUserFromToken($accessToken);
-                    $email        = null;
-                    try {
-                        //When the keycloak USer delivers a
-                        $email = $keycloakUser->getEmail();
-                    } catch (\Exception) {
-                        try {
-                            $email = $keycloakUser->toArray()['preferred_username'];
-                        } catch (\Exception) {
-                        }
+                    $claims       = $keycloakUser->toArray();
+                    // getEmail() returns null and does not throw when the claim is missing
+                    $email = $keycloakUser->getEmail() ?: ($claims['preferred_username'] ?? null);
+                    if (!$email) {
+                        $this->logger->error('Login refused: the identity provider sent neither email nor preferred_username', ['id' => $keycloakUser->getId()]);
+                        throw new UserNotFoundException('Email claim is missing');
                     }
                     $id = $keycloakUser->getId();
-                    $this->logger->debug($id);
-                    $firstName = $keycloakUser->toArray()['given_name'];
-                    $this->logger->debug($firstName);
-                    $lastName = $keycloakUser->toArray()['family_name'];
-                    $this->logger->debug($lastName);
-                    $username = $keycloakUser->toArray()['preferred_username'] ?? null;
-                    $this->logger->debug($username);
+                    $firstName = $claims['given_name'] ?? '';
+                    $lastName  = $claims['family_name'] ?? '';
+                    $username  = $claims['preferred_username'] ?? null;
+                    $this->logger->debug('Keycloak user', ['id' => $id, 'username' => $username]);
                     $groups = null;
                     if (isset($keycloakUser->toArray()['groups'])) {
                         $groups = $keycloakUser->toArray()['groups'];
@@ -177,7 +172,7 @@ class KeycloakAuthenticator extends OAuth2Authenticator implements Authenticatio
 
     public function onAuthenticationFailure(Request $request, AuthenticationException $exception): ?Response
     {
-        $this->logger->error($exception->getMessage());
+        $this->logger->error('Login failed', ['exception' => $exception]);
         return new RedirectResponse($this->router->generate('index'));
     }
 
