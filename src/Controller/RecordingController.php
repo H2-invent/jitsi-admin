@@ -16,6 +16,7 @@ use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 use Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException;
+use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 use Symfony\Component\Routing\Attribute\Route;
 
@@ -92,7 +93,7 @@ class RecordingController extends AbstractController
     #[Route('/room/recordings/modal/{room}', name: 'recording_modal', methods: ['GET'])]
     public function modal(Rooms $room): Response
     {
-        if (!$room->getModerator() == $this->getUser()) {
+        if ($this->getUser() === null || $room->getModerator() !== $this->getUser()) {
             throw new NotFoundHttpException('Room not found');
         }
 
@@ -142,9 +143,11 @@ class RecordingController extends AbstractController
             $response->headers->set('Content-Length', (string)$this->recordingFilesystem->size($uploadedFile->getFilename()));
 
             return $response;
-        } catch (\Exception $e) {
-            $this->logger->error('Error downloading file', ['error' => $e->getMessage()]);
-            return new JsonResponse(['error' => 'Error downloading file: ' . $e->getMessage()], Response::HTTP_INTERNAL_SERVER_ERROR);
+        } catch (HttpExceptionInterface $e) {
+            throw $e;
+        } catch (\Throwable $e) {
+            $this->logger->error('Error downloading file', ['exception' => $e, 'filename' => $filename]);
+            return new JsonResponse(['error' => 'Error downloading file'], Response::HTTP_INTERNAL_SERVER_ERROR);
         }
     }
 
@@ -186,9 +189,11 @@ class RecordingController extends AbstractController
             }
 
             return new JsonResponse(['error' => false]);
-        } catch (\Exception $e) {
-            $this->logger->error('Error downloading file', ['error' => $e->getMessage()]);
-            return new JsonResponse(['error' => 'Error downloading file: ' . $e->getMessage()], Response::HTTP_INTERNAL_SERVER_ERROR);
+        } catch (HttpExceptionInterface $e) {
+            throw $e;
+        } catch (\Throwable $e) {
+            $this->logger->error('Error removing file', ['exception' => $e, 'filename' => $filename]);
+            return new JsonResponse(['error' => 'Error removing file'], Response::HTTP_INTERNAL_SERVER_ERROR);
         }
     }
 

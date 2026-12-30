@@ -3,6 +3,7 @@
 namespace App\Service;
 
 use Psr\Log\LoggerInterface;
+use Symfony\Component\HttpFoundation\IpUtils;
 
 class CheckIPService
 {
@@ -18,38 +19,12 @@ class CheckIPService
             return true;
         }
 
-        // Aufteilen des Range-Strings in einzelne IPs und Ranges
-        $rangeList       = explode(',', $ipRange);
-        $ipToCheckBinary = inet_pton($ipToCheck);
-        foreach ($rangeList as $range) {
-            // Zerlege die IP-Range in Netzwerk- und Subnetzmaske
-            if (str_contains($range, '/')) {
-                [$network, $subnetMask] = explode('/', $range);
-
-                // Konvertiere die IP-Adressen und Subnetzmasken in binäre Darstellung
-                $networkBinary = inet_pton($network);
-
-                if (!$ipToCheckBinary || !$networkBinary) {
-                    break;
-                }
-                $subnetMaskBinary = pack('N', 2 ** 32 - 2 ** (32 - (int)$subnetMask));
-
-                // Wende die Subnetzmaske an
-                $networkBinaryMasked   = $networkBinary & $subnetMaskBinary;
-                $ipToCheckBinaryMasked = $ipToCheckBinary & $subnetMaskBinary;
-
-                // Vergleiche die Netzwerkteile
-                if ($networkBinaryMasked === $ipToCheckBinaryMasked) {
-                    return true;
-                };
-            } else {
-                // Für einzelne IPs (Range ohne Subnetzmaske)
-                $ipRangeBinary = inet_pton($range);
-                if ($ipToCheckBinary === $ipRangeBinary) {
-                    return true;
-                }
-            }
+        // IpUtils supports single addresses and CIDR ranges for IPv4 and IPv6 and ignores invalid ranges.
+        $ranges = array_filter(array_map('trim', explode(',', $ipRange)), static fn(string $range): bool => $range !== '');
+        if (IpUtils::checkIp($ipToCheck, $ranges)) {
+            return true;
         }
+
         $this->logger->error('blocked IP found', ['ip' => $ipToCheck]);
 
         return false;

@@ -7,9 +7,9 @@ use Symfony\Component\Mime\Email;
 class CustomMailerMessage
 {
     private Email $email;
-    private mixed $absender;
-    private mixed $roomId;
-    private mixed $to;
+    private mixed $absender = null;
+    private mixed $roomId = null;
+    private mixed $to = null;
 
     public function __construct(private string $dsn)
     {

@@ -18,6 +18,7 @@ use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
 use Psr\Log\LoggerInterface;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Bundle\FrameworkBundle\Translation\Translator;
+use Symfony\Component\DependencyInjection\Container;
 use Symfony\Component\DependencyInjection\ContainerInterface;
 use Symfony\Component\DependencyInjection\ParameterBag\ParameterBagInterface;
 use Symfony\Component\HttpFoundation\HeaderUtils;
@@ -27,6 +28,8 @@ use Symfony\Component\HttpFoundation\Session\Flash\FlashBagInterface;
 use Symfony\Component\HttpFoundation\Session\FlashBagAwareSessionInterface;
 use Symfony\Component\HttpFoundation\Session\SessionInterface;
 use Symfony\Component\Routing\Router;
+use Symfony\Component\Security\Core\Authentication\Token\Storage\TokenStorage;
+use Symfony\Component\Security\Core\Authentication\Token\UsernamePasswordToken;
 use Symfony\Contracts\Translation\TranslatorInterface;
 use function PHPUnit\Framework\exactly;
 
@@ -223,6 +226,14 @@ class ScheduleControllerTest extends KernelTestCase
             ->expects(self::once())
             ->method('getAccept')
             ->willReturn(2);
+
+        $organizer = $this->getUserMock();
+        $room->method('getModerator')->willReturn($organizer);
+        $tokenStorage = new TokenStorage();
+        $tokenStorage->setToken(new UsernamePasswordToken($organizer, 'main'));
+        $container = new Container();
+        $container->set('security.token_storage', $tokenStorage);
+        $this->subject->setContainer($container);
 
         $actualResponse = $this->subject->generateVoteCsv($room);
 

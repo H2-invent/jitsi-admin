@@ -54,8 +54,8 @@ class EgressService
                 $recording->setRecordingId($res->getEgressId());
                 $this->entityManager->persist($recording);
                 $this->entityManager->flush();
-            } catch (\Exception $exception) {
-                $this->logger->error($exception->getMessage());
+            } catch (\Throwable $exception) {
+                $this->logger->error('Could not start the recording', ['room' => $rooms->getId(), 'exception' => $exception]);
 
                 return ['error' => true, 'message' => $exception->getMessage()];
             }
@@ -77,7 +77,8 @@ class EgressService
                         $this->stopEgress($liveKitRecording);
                     }
                 }
-            } catch (\Exception) {
+            } catch (\Throwable $exception) {
+                $this->logger->error('Could not stop all recordings', ['room' => $rooms->getId(), 'exception' => $exception]);
             }
         }
     }
@@ -97,7 +98,8 @@ class EgressService
             $egressClient->stopEgress(
                 $recording->getRecordingId()
             );
-        } catch (\Exception $exception) {
+        } catch (\Throwable $exception) {
+            $this->logger->error('Could not stop the recording', ['recording' => $recording->getId(), 'exception' => $exception]);
             return ['error' => true, 'message' => $exception->getMessage()];
         } finally {
             $recording->setUser(null);

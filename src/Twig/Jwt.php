@@ -5,6 +5,7 @@ namespace App\Twig;
 
 use App\Entity\Rooms;
 use App\Entity\User;
+use App\Exceptions\InvalidSSLKeyExeption;
 use App\Service\RoomService;
 
 class Jwt
@@ -49,6 +50,11 @@ class Jwt
     #[\Twig\Attribute\AsTwigFunction(name: 'generateEncryptedSecret')]
     public function generateEncryptedSecret(Rooms $rooms): ?string
     {
-        return $this->roomService->generateEncryptedSecret($rooms->getServer());
+        try {
+            return $this->roomService->generateEncryptedSecret($rooms->getServer());
+        } catch (InvalidSSLKeyExeption) {
+            // Already logged. The page still renders and the middleware reports the missing secret.
+            return null;
+        }
     }
 }

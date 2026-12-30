@@ -102,10 +102,7 @@ class RepeaterService
         }
 
         $repeater = $this->prepareRepeater($rooms);
-        //first show me the old repeater
-        $repeater = $this->cleanRepeater($repeater);
-        $repeater = $this->createNewRepeater($repeater);
-        $this->addUserRepeat($repeater);
+        $repeater = $this->rebuildSeries($repeater);
         $this->sendEMail(
             $repeater,
             'email/repeaterEdit.html.twig',
@@ -116,6 +113,21 @@ class RepeaterService
 
         // here we have the old prototype but with new Time and new Settings
         return $snack;
+    }
+
+    /**
+     * Removes the old occurrences and creates the new ones in one transaction. When the creation fails
+     * the old series is kept instead of being lost.
+     */
+    public function rebuildSeries(Repeat $repeater): Repeat
+    {
+        return $this->em->wrapInTransaction(function () use ($repeater): Repeat {
+            $repeater = $this->cleanRepeater($repeater);
+            $repeater = $this->createNewRepeater($repeater);
+            $this->addUserRepeat($repeater);
+
+            return $repeater;
+        });
     }
 
     /**
@@ -198,8 +210,11 @@ class RepeaterService
         //this is the main event and holds all the Rdate.
         // The Rdates will be overwritten by the individall elements
 
-        /** @var Rooms $firstRoom */
         $firstRoom = $repeat->getRooms()->first();
+        if (!$firstRoom instanceof Rooms) {
+            // the last occurrence was deleted, there is no event left
+            return $ics->toString();
+        }
         $ics->addEvent(
             [
                 'uid'            => md5($repeat->getUid() ?? '') . '@' . parse_url($repeat->getPrototyp()->getHostUrl() ?? '', PHP_URL_HOST),

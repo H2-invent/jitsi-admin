@@ -23,6 +23,9 @@ use Symfony\Contracts\Translation\TranslatorInterface;
 
 class OwnRoomController extends JitsiAdminController
 {
+    /** Path placeholder for LiveKit guests: they enter their name in the middleware. */
+    public const string NO_NAME = '-';
+
     public function __construct(
         ManagerRegistry                      $managerRegistry,
         TranslatorInterface                  $translator,
@@ -196,8 +199,12 @@ class OwnRoomController extends JitsiAdminController
     public function waiting(Request $request, StartMeetingService $startMeetingService): Response
     {
         $room = $this->doctrine->getRepository(Rooms::class)->findOneBy(['uid' => $request->get('uid')]);
+        if (!$room) {
+            throw new NotFoundHttpException('Room not found');
+        }
+
         $name = $request->get('name');
-        $type = $request->get('type');
+        $type = $request->get('type') ?: 'b';
         $now  = new \DateTimeImmutable('now', new \DateTimeZone('utc'));
 
         if (($room->getStartUtc() < $now && $room->getEndDateUtc() > $now)) {
@@ -215,7 +222,8 @@ class OwnRoomController extends JitsiAdminController
                 'room'   => $room,
                 'server' => $room->getServer(),
                 'name'   => $name,
-                'type'   => $type
+                'type'   => $type,
+                'noName' => self::NO_NAME,
             ]
         );
     }
@@ -245,6 +253,9 @@ class OwnRoomController extends JitsiAdminController
         string $type,
     ): Response {
         $now = new \DateTimeImmutable('now', new \DateTimeZone('utc'));
+        if ($name === self::NO_NAME) {
+            $name = null;
+        }
 
         if (($rooms->getStartUtc() < $now && $rooms->getEndDateUtc() > $now)) {
             return new JsonResponse(

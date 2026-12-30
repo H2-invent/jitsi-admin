@@ -2,6 +2,7 @@
 
 namespace App\Service;
 
+use Psr\Log\LoggerInterface;
 use Symfony\Component\Cache\Adapter\FilesystemAdapter;
 use Symfony\Component\DependencyInjection\ParameterBag\ParameterBagInterface;
 use Symfony\Contracts\Cache\ItemInterface;
@@ -9,7 +10,7 @@ use Symfony\Contracts\HttpClient\HttpClientInterface;
 
 class PexelService
 {
-    public function __construct(private readonly HttpClientInterface $client, private readonly ParameterBagInterface $parameterBag)
+    public function __construct(private readonly HttpClientInterface $client, private readonly ParameterBagInterface $parameterBag, private readonly LoggerInterface $logger)
     {
     }
 
@@ -50,6 +51,7 @@ class PexelService
                             'GET',
                             'https://api.pexels.com/v1/search?query=' . $s[random_int(0, sizeof($s) - 1)] . '&per_page=80',
                             [
+                                'timeout' => 3,
                                 'headers' => [
                                     'Authorization' => $this->parameterBag->get('laF_pexel_api_key'),
                                 ]
@@ -58,9 +60,12 @@ class PexelService
                         return $response->getContent();
                     }
                 );
-                $imageArr = json_decode($value, true)['photos'];
-                $image    = $imageArr[random_int(0, sizeof($imageArr) - 1)];
-            } catch (\Exception) {
+                $imageArr = json_decode($value, true)['photos'] ?? [];
+                if (sizeof($imageArr) > 0) {
+                    $image = $imageArr[array_rand($imageArr)];
+                }
+            } catch (\Throwable $exception) {
+                $this->logger->warning('Could not fetch the pexels image', ['exception' => $exception]);
             }
         }
 

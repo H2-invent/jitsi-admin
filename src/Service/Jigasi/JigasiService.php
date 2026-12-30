@@ -88,22 +88,20 @@ class JigasiService
             return null;
         }
 
-        $response = null;
-        $server   = $rooms->getServer();
+        $server = $rooms->getServer();
         if ($server && $this->licenseService->verify($server) && $server->getJigasiApiUrl()) {
             try {
-                $response    = $this->client->request(
+                $response = $this->client->request(
                     'GET',
-                    $server->getJigasiApiUrl() . '?conference=' . $rooms->getUid() . '@' . $server->getJigasiProsodyDomain() . '&url=https://' . $server->getUrl() . '/' . $rooms->getUid()
+                    $server->getJigasiApiUrl() . '?conference=' . $rooms->getUid() . '@' . $server->getJigasiProsodyDomain() . '&url=https://' . $server->getUrl() . '/' . $rooms->getUid(),
+                    ['timeout' => 5]
                 );
                 $responseArr = json_decode($response->getContent(), true);
-                $pin         = $responseArr['id'];
-                return $pin;
-            } catch (\Exception $exception) {
-                if ($response && $response->getStatusCode() === 200) {
-                    $this->logger->info(sprintf("%s: %s", 'Receive HTML', $response->getContent()));
-                }
-                $this->logger->error($exception->getMessage());
+
+                return isset($responseArr['id']) ? (string)$responseArr['id'] : null;
+            } catch (\Throwable $exception) {
+                // Do not touch $response here: after a transport error every access throws again.
+                $this->logger->error('Jigasi is not available', ['server' => $server->getId(), 'exception' => $exception]);
                 return null;
             }
         }

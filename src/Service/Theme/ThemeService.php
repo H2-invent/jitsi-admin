@@ -101,7 +101,8 @@ class ThemeService
             $this->cache->save($item);
 
             return $value;
-        } catch (\Exception) {
+        } catch (\Throwable $exception) {
+            $this->logger->error('Could not load the theme', ['host' => $url, 'exception' => $exception]);
         }
 
         return false;

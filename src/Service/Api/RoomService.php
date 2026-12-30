@@ -157,8 +157,8 @@ class RoomService
         $res['timeZone']    = $room->getTimeZoneAuto();
         $res['error']       = false;
         $res['teilnehmer']  = $user;
-        $res['start']       = $room->getStart()->format('Y-m-dTH:i:s');
-        $res['end']         = $room->getEnddate()->format('Y-m-dTH:i:s');
+        $res['start']       = $room->getStart()?->format('Y-m-dTH:i:s');
+        $res['end']         = $room->getEnddate()?->format('Y-m-dTH:i:s');
         $res['duration']    = $room->getDuration();
         $res['name']        = $room->getName();
         $res['moderator']   = $room->getModerator() ? $room->getModerator()->getEmail() : '';

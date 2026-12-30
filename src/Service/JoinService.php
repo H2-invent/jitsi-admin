@@ -34,7 +34,7 @@ class JoinService
      * @param array<string, mixed> $search
      */
     public function join(array  $search,
-                         string &$snack,
+                         ?string &$snack,
                          string &$color,
                          bool   $appAllowed,
                          ?bool  $appKlicked,
@@ -54,10 +54,9 @@ class JoinService
 
         if ($appAllowed && $appKlicked) {
             $type = 'a';
-        } elseif ($browerAllowed && $browserKlicked) {
-            $type = 'b';
         } else {
-            $type = null;
+            // The browser is the default, e.g. when the form was submitted without a button.
+            $type = 'b';
         }
 
         $name = $search['name'] ?? null;
@@ -95,11 +94,10 @@ class JoinService
                 '{to}'   => $endPrint->format('d.m.Y H:i T')
             ]);
             $color = 'danger';
-        } catch (\Exception $e) {
-            $this->logger->error('Could not compute the join window for the room', [
-                'room' => $room->getId(),
-                'exception' => $e,
-            ]);
+        } catch (\Throwable $exception) {
+            $this->logger->error('Could not build the time restriction message', ['room' => $room->getId(), 'exception' => $exception]);
+            $snack = $this->translator->trans('Fehler');
+            $color = 'danger';
         }
 
         return null;
