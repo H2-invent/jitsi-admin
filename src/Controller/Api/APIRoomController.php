@@ -45,12 +45,12 @@ class APIRoomController extends JitsiAdminController
         $email = (string)$request->get('email');
         $user  = $keycloakService->getUSer($email, $request->get('keycloakId'));
 
-        $serverUrl = $request->get('server');
+        $serverUrl = (string)$request->get('server');
         $apiKey    = $this->bearerTokenAuthHelper->getBearerTokenFromRequest($request);
 
         /** @var ServerRepository $serverRepository */
         $serverRepository = $this->doctrine->getRepository(Server::class);
-        $server           = $apiKey ? $serverRepository->findServerWithEmailandUrl((string)$serverUrl, $email, $apiKey) : null;
+        $server           = $apiKey ? $serverRepository->findServerWithEmailandUrl($serverUrl, $email, $apiKey) : null;
         if (!$server) {
             return new JsonResponse(['error' => true, 'text' => 'No Server found']);
         }
@@ -114,12 +114,12 @@ class APIRoomController extends JitsiAdminController
         }
 
         // We are looking for the server with the Email and the ServerUrl
-        $serverUrl = $request->get('server');
+        $serverUrl = (string)$request->get('server');
         $apiKey    = $this->bearerTokenAuthHelper->getBearerTokenFromRequest($request);
 
         /** @var ServerRepository $serverRepository */
         $serverRepository = $this->doctrine->getRepository(Server::class);
-        $server           = $apiKey ? $serverRepository->findServerWithEmailandUrl((string)$serverUrl, (string)$room->getModerator()->getEmail(), $apiKey) : null;
+        $server           = $apiKey ? $serverRepository->findServerWithEmailandUrl($serverUrl, (string)$room->getModerator()->getEmail(), $apiKey) : null;
         //If there is no server, then we take the default server which is accessabl for all jitsi admin users
         if (!$server) {
             return new JsonResponse(['error' => true, 'text' => 'No Server found']);
