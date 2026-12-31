@@ -202,14 +202,14 @@ class RoomWebhookService
                 $this->provisionerService->deleteProvision($room);
             }
 
-            foreach ($roomStatus->getRoomStatusParticipants() as $data2) {
-                if ($data2->getInRoom()) {
-                    /** @var \DateTimeImmutable $leftRoomAtDestroyed */
-                    $leftRoomAtDestroyed = \DateTimeImmutable::createFromFormat('U', (string)$destroyedAt);
-                    $data2->setLeftRoomAt($leftRoomAtDestroyed)
-                        ->setInRoom(false);
-                    $this->em->persist($data2);
-                }
+            /** @var RoomStatusRepository $roomStatusRepository */
+            $roomStatusRepository = $this->em->getRepository(RoomStatus::class);
+            foreach ($roomStatusRepository->findParticipantsInRoom($roomStatus) as $participant) {
+                /** @var \DateTimeImmutable $leftRoomAtDestroyed */
+                $leftRoomAtDestroyed = \DateTimeImmutable::createFromFormat('U', (string)$destroyedAt);
+                $participant->setLeftRoomAt($leftRoomAtDestroyed)
+                    ->setInRoom(false);
+                $this->em->persist($participant);
             }
             if ($room) {
                 foreach ($room->getLiveKitRecordings() as $recording) {

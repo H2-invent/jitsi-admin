@@ -6,6 +6,7 @@ use App\Entity\RoomStatusParticipant;
 use App\Repository\RoomsRepository;
 use App\Repository\RoomStatusRepository;
 use App\Service\Webhook\RoomWebhookService;
+use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 
 class JitsiEventsServiceTest extends KernelTestCase
@@ -547,5 +548,43 @@ class JitsiEventsServiceTest extends KernelTestCase
         self::assertNotNull($room->getRoomstatuses()[0]->getRoomStatusParticipants()[0]->getEnteredRoomAt());
         self::assertFalse($room->getRoomstatuses()[0]->getRoomStatusParticipants()[0]->getInRoom());
         self::assertNotNull($room->getRoomstatuses()[0]->getRoomStatusParticipants()[0]->getLeftRoomAt());
+    }
+
+    /**
+     * A participant that is written with setRoomStatus() - the way the application itself creates them -
+     * does not turn up in the inverse collection of an already managed status. The destroy event has to
+     * release it anyway, otherwise the counter stays on "in der Konferenz" forever.
+     */
+    public function testroomDestroyWebhookReleasesParticipantsWrittenViaSetRoomStatus(): void
+    {
+        $kernel = self::bootKernel();
+        $this->assertSame('test', $kernel->getEnvironment());
+        $webhookService = self::getContainer()->get(RoomWebhookService::class);
+        $em            = self::getContainer()->get(EntityManagerInterface::class);
+        $roomRepo      = self::getContainer()->get(RoomsRepository::class);
+
+        self::assertNull($webhookService->startWebhook(JitsiEventsServiceTest::$roomCreatedData));
+        self::assertNull($webhookService->startWebhook(JitsiEventsServiceTest::$roomDestroyedData));
+
+        $room = $roomRepo->findOneBy(['uid' => 'bed6ca41-512f-409f-95c1-4ad7e9b73018']);
+        $roomStatus = $room->getRoomstatuses()[0];
+        self::assertTrue($roomStatus->getDestroyed());
+
+        $participant = (new RoomStatusParticipant())
+            ->setEnteredRoomAt(new \DateTimeImmutable())
+            ->setInRoom(true)
+            ->setParticipantId('stuck-participant@test.de')
+            ->setParticipantName('in der Konferenz')
+            ->setRoomStatus($roomStatus);
+        $em->persist($participant);
+        $em->flush();
+        $participantId = $participant->getId();
+
+        self::assertNull($webhookService->startWebhook(JitsiEventsServiceTest::$roomDestroyedData));
+
+        $reloaded = $em->getRepository(RoomStatusParticipant::class)->find($participantId);
+        self::assertInstanceOf(RoomStatusParticipant::class, $reloaded);
+        self::assertFalse($reloaded->getInRoom());
+        self::assertNotNull($reloaded->getLeftRoomAt());
     }
 }
