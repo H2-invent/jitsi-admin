@@ -64,11 +64,16 @@ class MailerService
             return true;
         }
 
+        if ($to === null || $to === '') {
+            $this->logger->warning('User has no email address. Skipping.', ['user' => $user->getId()]);
+            return false;
+        }
+
         try {
             $this->logger->info("Mail To: $to");
             return $this->sendViaMailer($to, $betreff, $content, $server, $replyTo, $rooms, $attachment, $cc);
-        } catch (\Exception $e) {
-            $this->logger->error($e->getMessage());
+        } catch (\Throwable $e) {
+            $this->logger->error('Could not send the email', ['user' => $user->getId(), 'room' => $rooms?->getId(), 'exception' => $e]);
             return false;
         }
     }
@@ -103,46 +108,30 @@ class MailerService
         $this->applyRoomThemeSender($email, $rooms);
         $this->applyReturnPath($email, $rooms);
 
-        try {
-            if ($server->getSmtpHost()) {
-                if ($this->kernel->getEnvironment() === 'dev') {
-                    /** @var array<int, string> $deliveryAddresses */
-                    $deliveryAddresses = $this->parameter->get('delivery_addresses');
-                    foreach ($deliveryAddresses as $devRecipient) {
-                        $email->to($devRecipient);
-                    }
+        // Exceptions are logged by the caller.
+        if ($server->getSmtpHost()) {
+            if ($this->kernel->getEnvironment() === 'dev') {
+                /** @var array<int, string> $deliveryAddresses */
+                $deliveryAddresses = $this->parameter->get('delivery_addresses');
+                foreach ($deliveryAddresses as $devRecipient) {
+                    $email->to($devRecipient);
                 }
-                if ($rooms?->getModerator() && $this->isValidEmail($rooms->getModerator()->getEmail())) {
-                    $this->customMailer?->setAbsender($rooms->getModerator()->getEmail());
-                }
-                if ($rooms) {
-                    $this->customMailer?->setRoomId($rooms->getId());
-                }
-                $this->customMailer?->setTo($to);
-
-                $this->logger->info('Sending via Custom Mailer');
-                $this->bus->dispatch(
-                    $this->customMailer->send($email),
-                    [new DelayStamp(random_int(1000, 10000))]
-                );
-            } else {
-                $this->mailer->send($email);
             }
-        } catch (\Exception $e) {
-            $this->logger->error($e->getMessage());
-            $fallbackEmail = new Email();
-            /** @var string $registerEmailAdress */
-            $registerEmailAdress = $this->parameter->get('registerEmailAdress');
-            /** @var string $registerEmailName */
-            $registerEmailName = $this->parameter->get('registerEmailName');
-            $fallbackEmail->from(
-                new Address(
-                    $registerEmailAdress,
-                    $registerEmailName
-                )
+            if ($rooms?->getModerator() && $this->isValidEmail($rooms->getModerator()->getEmail())) {
+                $this->customMailer?->setAbsender($rooms->getModerator()->getEmail());
+            }
+            if ($rooms) {
+                $this->customMailer?->setRoomId($rooms->getId());
+            }
+            $this->customMailer?->setTo($to);
+
+            $this->logger->info('Sending via Custom Mailer');
+            $this->bus->dispatch(
+                $this->customMailer->send($email),
+                [new DelayStamp(random_int(1000, 10000))]
             );
-            $this->mailer->send($fallbackEmail);
-            throw $e;
+        } else {
+            $this->mailer->send($email);
         }
 
         return true;

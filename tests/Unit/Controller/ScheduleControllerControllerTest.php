@@ -69,6 +69,8 @@ class ScheduleControllerControllerTest extends WebTestCase
             ->method('getId')
             ->willReturn(1);
 
+        $this->loginAsModeratorOfRoom(1);
+
         $crawler = $this->client->request('GET', '/schedule/download/csv/'.$room->getId());
 
 
@@ -110,10 +112,24 @@ class ScheduleControllerControllerTest extends WebTestCase
 
 
 
+        $this->loginAsModeratorOfRoom(1);
+
         $crawler = $this->client->request('GET', '/schedule/download/csv/'.$room->getId());
 
         $this->assertResponseRedirects('/room/dashboard');
 
+    }
+
+    /**
+     * The csv download is restricted to the room organizer, so the request must be authenticated as
+     * the moderator of the room with the given id.
+     */
+    private function loginAsModeratorOfRoom(int $roomId): void
+    {
+        /** @var Rooms|null $room */
+        $room = self::getContainer()->get('doctrine')->getRepository(Rooms::class)->find($roomId);
+        self::assertNotNull($room);
+        $this->client->loginUser($room->getModerator());
     }
 
     private function getRoomMock(): MockObject&Rooms

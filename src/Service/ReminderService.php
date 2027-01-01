@@ -4,11 +4,11 @@ namespace App\Service;
 
 use App\Entity\Rooms;
 use Doctrine\ORM\EntityManagerInterface;
-
+use Psr\Log\LoggerInterface;
 
 class ReminderService
 {
-    public function __construct(private readonly EntityManagerInterface $em, private readonly UserService $userService)
+    public function __construct(private readonly EntityManagerInterface $em, private readonly UserService $userService, private readonly LoggerInterface $logger)
     {
     }
 
@@ -54,8 +54,13 @@ class ReminderService
         $emails = 0;
         foreach ($rooms as $room) {
             foreach ($room->getUser() as $data) {
-                $this->userService->notifyUser($data, $room);
-                ++$emails;
+                try {
+                    $this->userService->notifyUser($data, $room);
+                    ++$emails;
+                } catch (\Throwable $exception) {
+                    // One broken room or user must not stop the reminders of all others.
+                    $this->logger->error('Could not send the reminder', ['room' => $room->getId(), 'user' => $data->getId(), 'exception' => $exception]);
+                }
             }
         }
         $message = ['error' => false, 'hinweis' => 'Cron ok', 'Konferenzen' => count($rooms), 'Emails' => $emails];

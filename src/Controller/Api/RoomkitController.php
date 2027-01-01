@@ -2,6 +2,7 @@
 
 namespace App\Controller\Api;
 
+use App\Exceptions\InvalidSSLKeyExeption;
 use App\Repository\CallerIdRepository;
 use App\Repository\CallerRoomRepository;
 use App\Service\RoomkitService;
@@ -53,10 +54,19 @@ class RoomkitController extends AbstractController
         $user = $callerId->getUser();
         $userName = $user->getFormatedName($this->showNameInConference);
 
+        try {
+            $secret = $this->roomService->generateEncryptedSecret($room->getServer());
+        } catch (InvalidSSLKeyExeption) {
+            return new JsonResponse(
+                ['error' => true, 'text' => 'LiveKit secret unavailable'],
+                Response::HTTP_BAD_GATEWAY
+            );
+        }
+
         $joinData = [
             'roomName' => $this->roomService->getRoomName($room),
             'jwt'      => $this->roomkitService->generateJwt($room, $user, $userName),
-            'secret'   => $this->roomService->generateEncryptedSecret($room->getServer()),
+            'secret'   => $secret,
         ];
 
         return new JsonResponse($joinData);

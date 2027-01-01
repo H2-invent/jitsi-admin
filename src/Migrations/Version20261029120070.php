@@ -23,7 +23,7 @@ final class Version20261029120070 extends AbstractMigration
         $table      = $schema->getTable('fos_user');
 
         $table->modifyColumn('email', ['Type' => $stringType, 'NotNull' => true, 'Length' => 255]);
-        $table->modifyColumn('keycloak_id', ['Type' => $stringType, 'NotNull' => false, 'Length' => 36]);
+        $table->modifyColumn('keycloak_id', ['Type' => $stringType, 'NotNull' => false, 'Length' => 255]);
         $table->modifyColumn('username', ['Type' => $stringType, 'NotNull' => false, 'Length' => 255]);
         $table->modifyColumn('first_name', ['Type' => $stringType, 'NotNull' => false, 'Length' => 255]);
         $table->modifyColumn('last_name', ['Type' => $stringType, 'NotNull' => false, 'Length' => 255]);

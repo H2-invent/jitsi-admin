@@ -34,10 +34,14 @@ class APIUserController extends JitsiAdminController
     {
         /** @var RoomsRepository $roomsRepository */
         $roomsRepository = $this->doctrine->getRepository(Rooms::class);
-        $rooms           = $roomsRepository->findRoomsForUser($this->getUser());
+        $user            = $this->getUser();
+        $rooms           = $user ? $roomsRepository->findRoomsForUser($user) : [];
         $res             = [];
 
         foreach ($rooms as $data) {
+            if (!$data->getStart() || !$data->getEnddate()) {
+                continue; // fixed rooms have no calendar entry
+            }
             $tmp   = [
                 'title'  => $data->getName(),
                 'start'  => $data->getStart()->format('Y-m-d') . 'T' . $data->getStart()->format('H:i:s'),
@@ -57,6 +61,9 @@ class APIUserController extends JitsiAdminController
     public function getRoomInformations(string $uidReal, RoomService $roomService): Response
     {
         $room     = $this->doctrine->getRepository(Rooms::class)->findOneBy(['uidReal' => $uidReal]);
+        if (!$room) {
+            return new JsonResponse(['error' => true, 'text' => 'Room not found'], Response::HTTP_NOT_FOUND);
+        }
         $response = new JsonResponse($roomService->generateRoomInfo($room));
         $response->headers->set('Access-Control-Allow-Origin', '*');
 
@@ -67,11 +74,10 @@ class APIUserController extends JitsiAdminController
     public function addUserToRoom(Request $request, RoomService $roomService): Response
     {
         $room   = $this->doctrine->getRepository(Rooms::class)->findOneBy(['uidReal' => $request->get('uid')]);
-        $apiKey = $this->bearerTokenAuthHelper->getBearerTokenFromRequest($request);
-        if ($room->getServer()->getApiKey() !== $apiKey) {
+        if (!$this->bearerTokenAuthHelper->isAuthorizedForServer($request, $room?->getServer())) {
             return new JsonResponse(['error' => true, 'text' => 'No Server found']);
         }
-        $email = $request->get('email');
+        $email = (string)$request->get('email');
 
         return new JsonResponse($roomService->addUserToRoom($room, $email));
     }
@@ -80,11 +86,10 @@ class APIUserController extends JitsiAdminController
     public function removeUserFromRoom(LicenseService $licenseService, Request $request, RoomService $roomService): Response
     {
         $room   = $this->doctrine->getRepository(Rooms::class)->findOneBy(['uidReal' => $request->get('uid')]);
-        $apiKey = $this->bearerTokenAuthHelper->getBearerTokenFromRequest($request);
-        if ($room->getServer()->getApiKey() !== $apiKey || !$licenseService->verify($room->getServer())) {
+        if (!$this->bearerTokenAuthHelper->isAuthorizedForServer($request, $room?->getServer()) || !$licenseService->verify($room?->getServer())) {
             return new JsonResponse(['error' => true, 'text' => 'No Server found']);
         }
-        $email = $request->get('email');
+        $email = (string)$request->get('email');
 
         return new JsonResponse($roomService->removeUserFromRoom($room, $email));
     }

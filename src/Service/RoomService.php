@@ -270,8 +270,8 @@ class RoomService
                 $dialInNumbers                                   = json_decode($server->getJigasiNumberUrl(), true);
                 $payload['context']['room']['dialIn']['numbers'] = $dialInNumbers['numbers'];
                 $payload['context']['room']['dialIn']['pin']     = $room->getCallerRoom()->getCallerId();
-            } catch (\Exception $exception) {
-                $this->logger->error($exception->getMessage());
+            } catch (\Throwable $exception) {
+                $this->logger->error('Could not add the dial in numbers', ['room' => $room->getId(), 'exception' => $exception]);
             }
         }
 
@@ -284,8 +284,8 @@ class RoomService
                         "key"  => $server->getAppId(),
                     ];
                 }
-            } catch (InvalidSSLKeyExeption) {
-                $this->logger->error('Invalid livekit public key', ['server' => $server->getUrl()]);
+            } catch (InvalidSSLKeyExeption $exception) {
+                $this->logger->error('Invalid livekit public key', ['server' => $server->getUrl(), 'exception' => $exception]);
                 $payload['livekit'] = [
                     "error" => 'Invalid Foreign encryption key',
                 ];
@@ -409,21 +409,26 @@ class RoomService
         $url            = ($server->getLivekitMiddlewareUrl() ?: $livekitBaseUrl) . '/public.pem';
 
         // Fetch the public key from cache or download if not cached
-        $publicKey = $this->cache->get($cacheKey, function (ItemInterface $item) use ($url) {
-            // Set TTL for 1 hour
-            $item->expiresAfter(60);
+        try {
+            $publicKey = $this->cache->get($cacheKey, function (ItemInterface $item) use ($url) {
+                // Set TTL for 1 minute
+                $item->expiresAfter(60);
 
-            // Fetch the public key for encryption
-            $response = $this->httpClient->request('GET', $url);
-            if ($response->getStatusCode() !== 200) {
-                $this->logger->error('Invalid Responsecode to fetch public key for secret encryption', ['url' => $url]);
-                throw new \Exception("Unable to fetch public key from URL: $url");
-            }
+                // Fetch the public key for encryption
+                $response = $this->httpClient->request('GET', $url, ['timeout' => 5]);
+                if ($response->getStatusCode() !== 200) {
+                    $this->logger->error('Invalid Responsecode to fetch public key for secret encryption', ['url' => $url]);
+                    throw new \Exception("Unable to fetch public key from URL: $url");
+                }
 
-            return $response->getContent();
-        });
+                return $response->getContent();
+            });
+        } catch (\Exception $exception) {
+            $this->logger->error('Could not fetch the livekit public key', ['url' => $url, 'exception' => $exception]);
+            throw new InvalidSSLKeyExeption($exception);
+        }
 
-        $secret = $server->getAppSecret();
+        $secret = (string)$server->getAppSecret();
         if (!empty($publicKey)) {
             $this->logger->debug('Public Key fetched. the secret is ow encrypted', ['public key' => $publicKey]);
             try {
@@ -435,11 +440,11 @@ class RoomService
                 $encSecret = base64_encode($encryptedSecret);
             } catch (\Exception $exception) {
                 $this->logger->error('There was an error encryptiong the secret', ['error' => $exception->getMessage()]);
-                throw new InvalidSSLKeyExeption();
+                throw new InvalidSSLKeyExeption($exception);
             }
         }
 
-        return urlencode($encSecret);
+        return $encSecret === null ? null : urlencode($encSecret);
     }
 
     public function findUserRoomAttributeForRoomAndUser(

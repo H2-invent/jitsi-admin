@@ -26,13 +26,19 @@ class ServerAPIController extends AbstractController
     public function index(Request $request): Response
     {
         $apiKey = $this->bearerTokenAuthHelper->getBearerTokenFromRequest($request);
-        $server = $this->serverRepository->findOneBy(['apiKey' => $apiKey, 'isAllowedToCloneForAutoscale' => true]);
+        $server = $apiKey ? $this->serverRepository->findOneBy(['apiKey' => $apiKey, 'isAllowedToCloneForAutoscale' => true]) : null;
         if (!$server) {
             return new JsonResponse([
                 'error' => true,
                 'text'  => 'No Server found. The server mus be allowed to be cloned to autoscale',
                 'hint'  => 'use the command php bin/console app:server:allowTo #serverid to allow to clone'
             ]);
+        }
+
+        foreach (['url', 'name', 'app_id', 'app_secret'] as $parameter) {
+            if (!is_string($request->get($parameter)) || $request->get($parameter) === '') {
+                return new JsonResponse(['error' => true, 'text' => 'Parameter missing: ' . $parameter]);
+            }
         }
 
         $newServer = $this->serverService->cloneServerForAutoscaling(
@@ -54,7 +60,7 @@ class ServerAPIController extends AbstractController
     public function getRooms(Request $request): Response
     {
         $apiKey = $this->bearerTokenAuthHelper->getBearerTokenFromRequest($request);
-        $server = $this->serverRepository->findOneBy(['apiKey' => $apiKey]);
+        $server = $apiKey ? $this->serverRepository->findOneBy(['apiKey' => $apiKey]) : null;
         if (!$server) {
             return new JsonResponse(['error' => true, 'text' => 'No Server found']);
         }

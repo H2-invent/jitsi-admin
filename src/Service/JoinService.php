@@ -8,6 +8,7 @@ use App\Entity\Rooms;
 use App\Entity\User;
 use App\UtilsHelper;
 use Doctrine\ORM\EntityManagerInterface;
+use Psr\Log\LoggerInterface;
 use Symfony\Bundle\SecurityBundle\Security;
 use Symfony\Component\DependencyInjection\ParameterBag\ParameterBagInterface;
 use Symfony\Component\HttpFoundation\RedirectResponse;
@@ -24,7 +25,8 @@ class JoinService
         private readonly ParameterBagInterface  $parameterBag,
         private readonly EntityManagerInterface $em,
         private readonly TranslatorInterface    $translator,
-        private readonly Security               $security
+        private readonly Security               $security,
+        private readonly LoggerInterface        $logger
     ) {
     }
 
@@ -32,7 +34,7 @@ class JoinService
      * @param array<string, mixed> $search
      */
     public function join(array  $search,
-                         string &$snack,
+                         ?string &$snack,
                          string &$color,
                          bool   $appAllowed,
                          ?bool  $appKlicked,
@@ -52,10 +54,9 @@ class JoinService
 
         if ($appAllowed && $appKlicked) {
             $type = 'a';
-        } elseif ($browerAllowed && $browserKlicked) {
-            $type = 'b';
         } else {
-            $type = null;
+            // The browser is the default, e.g. when the form was submitted without a button.
+            $type = 'b';
         }
 
         $name = $search['name'] ?? null;
@@ -93,7 +94,10 @@ class JoinService
                 '{to}'   => $endPrint->format('d.m.Y H:i T')
             ]);
             $color = 'danger';
-        } catch (\Exception) {
+        } catch (\Throwable $exception) {
+            $this->logger->error('Could not build the time restriction message', ['room' => $room->getId(), 'exception' => $exception]);
+            $snack = $this->translator->trans('Fehler');
+            $color = 'danger';
         }
 
         return null;

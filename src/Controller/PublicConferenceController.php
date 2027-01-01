@@ -111,13 +111,16 @@ class PublicConferenceController extends JitsiAdminController
         if (!$lastConf) {
             $lastConf = [$confId];
         } else {
+            // The cookie comes from the browser and may contain anything.
             $lastConf = json_decode($lastConf, true);
+            $lastConf = is_array($lastConf) ? array_values(array_filter($lastConf, 'is_string')) : [];
             if (!in_array($confId, $lastConf)) {
                 $lastConf[] = $confId;
             }
         }
 
-        $lastConfEncoded = json_encode($lastConf, flags: JSON_THROW_ON_ERROR);
+        // Browsers drop cookies above 4 KB, so keep only the latest conferences.
+        $lastConfEncoded = json_encode(array_slice($lastConf, -20), flags: JSON_THROW_ON_ERROR);
         $response->headers->setCookie(
             Cookie::create(
                 'LAST_CONFERENCE',

@@ -42,35 +42,39 @@ class APIRoomController extends JitsiAdminController
         KeycloakService       $keycloakService
     ): Response {
         //we are looking for the user
-        $email = $request->get('email');
+        $email = (string)$request->get('email');
+        $user  = $keycloakService->getUSer($email, $request->get('keycloakId'));
 
-        $user = $keycloakService->getUSer($email, $request->get('keycloakId'));
-        // if the user does not exist then we make a new one with the Email
-        if (!$user) {
-            $user = $userCreatorService->createUser($email, $email, '', '');
-        }
-
-        $serverUrl = $request->get('server');
+        $serverUrl = (string)$request->get('server');
         $apiKey    = $this->bearerTokenAuthHelper->getBearerTokenFromRequest($request);
 
         /** @var ServerRepository $serverRepository */
         $serverRepository = $this->doctrine->getRepository(Server::class);
-        $server           = $serverRepository->findServerWithEmailandUrl($serverUrl, $email, $apiKey);
+        $server           = $apiKey ? $serverRepository->findServerWithEmailandUrl($serverUrl, $email, $apiKey) : null;
         if (!$server) {
             return new JsonResponse(['error' => true, 'text' => 'No Server found']);
         }
 
+        // if the user does not exist then we make a new one with the Email, but only for authorized requests
+        if (!$user) {
+            $user = $userCreatorService->createUser($email, $email, '', '');
+        }
+
         //we create the start Datetime
-        $start    = new \DateTimeImmutable($request->get('start'));
+        $start    = $this->parseStart($request);
         $duration = $request->get('duration');
         $name     = $request->get('name');
+        if (!$start || !is_numeric($duration) || !is_string($name) || $name === '') {
+            return new JsonResponse(['error' => true, 'text' => 'Parameter start, duration or name is missing or invalid']);
+        }
         //we are looking for the server with the Email and the ServerUrl
 
         // If there is no server, then we take the default server which is accessabl for all jitsi admin users
         // We initialize the Room with the data;
         try {
-            $room = $roomService->createRoom($user, $server, $start, $duration, $name);
-        } catch (\Exception) {
+            $room = $roomService->createRoom($user, $server, $start, (float)$duration, $name);
+        } catch (\Throwable $exception) {
+            $this->logger->error('Could not create the room via api', ['exception' => $exception]);
             return new JsonResponse(['error' => true]);
         }
 
@@ -85,8 +89,7 @@ class APIRoomController extends JitsiAdminController
         if (!$room || $room->getModerator() === null) {
             return new JsonResponse(['error' => true, 'text' => 'Room not found ']);
         }
-        $apiKey = $this->bearerTokenAuthHelper->getBearerTokenFromRequest($request);
-        if ($room->getServer()->getApiKey() !== $apiKey) {
+        if (!$this->bearerTokenAuthHelper->isAuthorizedForServer($request, $room->getServer())) {
             return new JsonResponse(['error' => true, 'text' => 'No Server found']);
         }
         $roomService->deleteRoom($room);
@@ -103,24 +106,27 @@ class APIRoomController extends JitsiAdminController
         };
 
         //we create the start Datetime
-        $start    = new \DateTimeImmutable($request->get('start'));
+        $start    = $this->parseStart($request);
         $duration = $request->get('duration');
         $name     = $request->get('name');
+        if (!$start || !is_numeric($duration) || !is_string($name) || $name === '') {
+            return new JsonResponse(['error' => true, 'text' => 'Parameter start, duration or name is missing or invalid']);
+        }
 
         // We are looking for the server with the Email and the ServerUrl
-        $serverUrl = $request->get('server');
+        $serverUrl = (string)$request->get('server');
         $apiKey    = $this->bearerTokenAuthHelper->getBearerTokenFromRequest($request);
 
         /** @var ServerRepository $serverRepository */
         $serverRepository = $this->doctrine->getRepository(Server::class);
-        $server           = $serverRepository->findServerWithEmailandUrl($serverUrl, $room->getModerator()->getEmail(), $apiKey);
+        $server           = $apiKey ? $serverRepository->findServerWithEmailandUrl($serverUrl, (string)$room->getModerator()->getEmail(), $apiKey) : null;
         //If there is no server, then we take the default server which is accessabl for all jitsi admin users
         if (!$server) {
             return new JsonResponse(['error' => true, 'text' => 'No Server found']);
         }
 
         // We initialize the Room with the data;
-        $room = $roomService->editRoom($room, $server, $start, $duration, $name);
+        $room = $roomService->editRoom($room, $server, $start, (float)$duration, $name);
         return new JsonResponse(['error' => false, 'uid' => $room->getUidReal(), 'text' => 'Meeting erfolgreich geändert']);
     }
 
@@ -132,7 +138,10 @@ class APIRoomController extends JitsiAdminController
         RoomService           $roomService,
         KeycloakService       $keycloakService
     ): Response {
-        $user   = $keycloakService->getUSer($request->get('email'), $request->get('keycloakId'));
+        $user = $keycloakService->getUSer((string)$request->get('email'), $request->get('keycloakId'));
+        if (!$user) {
+            return new JsonResponse(['error' => true, 'text' => 'User not found']);
+        }
         $server = $serverUserManagment->getServersFromUser($user);
 
         $serv = [];
@@ -146,4 +155,17 @@ class APIRoomController extends JitsiAdminController
         return new JsonResponse($res);
     }
 
+    private function parseStart(Request $request): ?\DateTimeImmutable
+    {
+        $start = $request->get('start');
+        if (!is_string($start) || $start === '') {
+            return null;
+        }
+
+        try {
+            return new \DateTimeImmutable($start);
+        } catch (\Exception) {
+            return null;
+        }
+    }
 }

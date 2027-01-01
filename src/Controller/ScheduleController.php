@@ -24,7 +24,6 @@ use App\UtilsHelper;
 use DateTimeImmutable;
 use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\Persistence\ManagerRegistry;
-use Exception;
 use Psr\Log\LoggerInterface;
 use Symfony\Bridge\Doctrine\Attribute\MapEntity;
 use Symfony\Component\DependencyInjection\ParameterBag\ParameterBagInterface;
@@ -163,7 +162,8 @@ class ScheduleController extends JitsiAdminController
                     ],
                 );
             }
-        } catch (Exception) {
+        } catch (\Throwable $exception) {
+            $this->logger->error('Could not save the scheduling', ['exception' => $exception]);
             $snack = $translator->trans('Fehler, Bitte kontrollieren Sie ihre Daten.');
             $this->addFlash('danger', $snack);
             $res = $this->generateUrl('dashboard');
@@ -256,7 +256,8 @@ class ScheduleController extends JitsiAdminController
             $em->persist($schedule);
             $em->persist($scheduleTime);
             $em->flush();
-        } catch (Exception) {
+        } catch (\Throwable $exception) {
+            $this->logger->error('Could not change the scheduling time', ['exception' => $exception]);
             return new JsonResponse(['error' => true]);
         }
         $this->schedulingService->sendEmailWhenNewSchedulingTime(schedulingTime: $scheduleTime);
@@ -280,7 +281,8 @@ class ScheduleController extends JitsiAdminController
 
             $em->remove($schedulingTime);
             $em->flush();
-        } catch (Exception) {
+        } catch (\Throwable $exception) {
+            $this->logger->error('Could not change the scheduling time', ['exception' => $exception]);
             return new JsonResponse(['error' => true]);
         }
 
@@ -345,14 +347,17 @@ class ScheduleController extends JitsiAdminController
         SchedulingTimeUserRepository $schedulingTimeUserRepository,
         EntityManagerInterface       $em,
     ): Response {
-        $user         = $userRepository->find($request->get('user'));
-        $scheduleTime = $schedulingTimeRepository->find($request->get('time'));
-        $room         = $scheduleTime->getScheduling()->getRoom();
-        $type         = $request->get('type');
+        $user         = $userRepository->find((int)$request->get('user'));
+        $scheduleTime = $schedulingTimeRepository->find((int)$request->get('time'));
+        $room         = $scheduleTime?->getScheduling()?->getRoom();
+        $type         = filter_var($request->get('type'), FILTER_VALIDATE_INT, ['options' => ['min_range' => 0, 'max_range' => 2]]);
 
         if (
-            !in_array($user, $room->getUser()->toArray())
-            || !$this->validateVote($type, $room->getAllowMaybeOption())
+            !$user
+            || !$room
+            || $type === false
+            || !in_array($user, $room->getUser()->toArray())
+            || !$this->validateVote($type, (bool)$room->getAllowMaybeOption())
         ) {
             return new JsonResponse(
                 [
@@ -381,6 +386,11 @@ class ScheduleController extends JitsiAdminController
 
     #[\Symfony\Component\Routing\Attribute\Route(path: 'schedule/download/csv/{id}', name: 'schedule_download_csv', methods: ['GET'])]
     public function generateVoteCsv(Rooms $room): Response {
+        // The list contains names and email addresses of all participants.
+        if (!UtilsHelper::isAllowedToOrganizeRoom($this->getUser(), $room)) {
+            throw new NotFoundHttpException('Room not found');
+        }
+
         $votingsAndTimes = $this->getUserVotes($room);
         $user            = $room->getUser();
         if (!isset($votingsAndTimes['times']) || count($votingsAndTimes['times']) === 0) {

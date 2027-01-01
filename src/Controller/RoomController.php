@@ -152,8 +152,8 @@ class RoomController extends JitsiAdminController
             if ($form->isSubmitted() && !$form->isValid()) {
                 return new JsonResponse(['error' => true, 'messages' => [$translator->trans('Fehler, Bitte Laden Sie die Seite neu')]]);
             }
-        } catch (\Exception $e) {
-            $this->logger->error($e->getMessage());
+        } catch (\Throwable $e) {
+            $this->logger->error('Could not save the room', ['room' => $room->getId(), 'exception' => $e]);
             $this->addFlash('danger', 'Fehler, Bitte kontrollieren Sie ihre Daten.');
             $res = $this->generateUrl('dashboard');
             return new JsonResponse(['error' => false, 'redirectUrl' => $res]);
@@ -217,7 +217,10 @@ class RoomController extends JitsiAdminController
         SchedulingService    $schedulingService,
         ServerUserManagment  $serverUserManagment
     ): Response {
-        $roomOld = $this->doctrine->getRepository(Rooms::class)->find($roomId);
+        $roomOld = $this->doctrine->getRepository(Rooms::class)->find((int)$roomId);
+        if (!$roomOld) {
+            throw $this->createNotFoundException('Room not found');
+        }
         $edit    = true;
         $roomNew = $roomOld->duplicate();
         $roomNew->setStart(null);

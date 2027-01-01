@@ -30,7 +30,7 @@ final class ApiMoveRoomToOtherServerController extends AbstractController
         if (!$room) {
             return new JsonResponse(['error' => true, 'message' => 'Room not found'], Response::HTTP_NOT_FOUND);
         }
-        if ($room->getServer()->getApiKey() !== $apiKey) {
+        if (!$this->bearerTokenAuthHelper->isAuthorizedForServer($request, $room->getServer())) {
             return new JsonResponse(['error' => true, 'message' => 'Access denied'], Response::HTTP_FORBIDDEN);
         }
 

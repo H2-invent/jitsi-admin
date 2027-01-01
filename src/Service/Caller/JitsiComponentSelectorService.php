@@ -62,7 +62,8 @@ class JitsiComponentSelectorService
             if (file_exists($publicKeyPath)) {
                 $this->publicKey = file_get_contents($publicKeyPath);
             }
-        } catch (\Exception) {
+        } catch (\Throwable $exception) {
+            $this->logger->error('Could not load the component selector keys', ['exception' => $exception]);
         }
     }
 
@@ -159,7 +160,8 @@ class JitsiComponentSelectorService
             ]
         );
         if (200 != $response->getStatusCode()) {
-            $this->logger->error($response->getContent());
+            // false: getContent() would throw for a status code >= 300 and hide the exception below
+            $this->logger->error('Component selector failed', ['status' => $response->getStatusCode(), 'body' => $response->getContent(false)]);
             throw new \Exception('Response status code is different than expected.');
         }
         $decodedPayload = $response->toArray();

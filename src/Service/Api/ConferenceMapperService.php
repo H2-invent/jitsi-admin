@@ -11,6 +11,7 @@ use App\Service\RoomService;
 use App\Service\Webhook\RoomStatusFrontendService;
 use Psr\Log\LoggerInterface;
 use Symfony\Component\DependencyInjection\ParameterBag\ParameterBagInterface;
+use Symfony\Contracts\HttpClient\Exception\ExceptionInterface;
 use Symfony\Contracts\HttpClient\HttpClientInterface;
 
 class ConferenceMapperService
@@ -34,13 +35,16 @@ class ConferenceMapperService
     /**
      * @return array<string, mixed>
      */
-    public function checkConference(?CallerRoom $callerRoom, string $apiKey, ?string $callerId): array
+    public function checkConference(?CallerRoom $callerRoom, ?string $apiKey, ?string $callerId): array
     {
         /** @var string $showNameInConference */
         $showNameInConference = $this->parameterBag->get('laf_showNameInConference');
 
         if (!$callerRoom) {
             return ['error' => true, 'reason' => 'ROOM_NOT_FOUND'];
+        }
+        if ($apiKey === null || $apiKey === '') {
+            return ['error' => true, 'text' => 'AUTHORIZATION_FAILED'];
         }
         $room    = $callerRoom->getRoom();
 
@@ -123,14 +127,21 @@ class ConferenceMapperService
 
     public function findRoomStatusFromOtherServer(Rooms $room, string $token): bool
     {
-        if ($room->getServer()->getJitsiEventSyncUrl()) {
+        if ($room->getServer()?->getJitsiEventSyncUrl()) {
             $url      = $room->getServer()->getJitsiEventSyncUrl() . '/api/v1/event/sync/?room_uid=' . $room->getUid();
-            $response = $this->httpClient->request(method: 'GET', url: $url, options: [
-                'headers' => [
-                    'Authorization' => $token
-                ]
-            ]);
-            $content  = $response->toArray();
+            try {
+                $response = $this->httpClient->request(method: 'GET', url: $url, options: [
+                    'headers' => [
+                        'Authorization' => $token
+                    ],
+                    'timeout' => 5
+                ]);
+                $content  = $response->toArray();
+            } catch (ExceptionInterface $exception) {
+                // Fall back to the local room status, the api key is checked there.
+                $this->logger->error('Event sync server is not available', ['url' => $url, 'exception' => $exception]);
+                return false;
+            }
 
             // Überprüfe den Status und gib entsprechend true oder false zurück
             if (isset($content['status'])) {

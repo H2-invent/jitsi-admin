@@ -184,11 +184,10 @@ class RoomStatusFrontendService
         $roomStarts = [];
         if (!empty($destroyedRoomIds)) {
             $startResults = $this->em->getRepository(RoomStatus::class)->createQueryBuilder('rs3')
-                ->select('room2.id as roomId', 'room2.startUtc')
+                ->select('DISTINCT room2.id as roomId', 'room2.startUtc')
                 ->innerJoin('rs3.room', 'room2')
                 ->where('rs3.room IN (:roomIds)')
                 ->setParameter('roomIds', $destroyedRoomIds)
-                ->setMaxResults(count($destroyedRoomIds))
                 ->getQuery()
                 ->getResult();
             foreach ($startResults as $row) {

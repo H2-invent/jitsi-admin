@@ -25,7 +25,7 @@ class AddressGroupController extends JitsiAdminController
 
         if ($request->get('id')) {
             $addressGroup = $this->doctrine->getRepository(AddressGroup::class)->findOneBy(['id' => $request->get('id')]);
-            if ($addressGroup->getLeader() !== $this->getUser()) {
+            if (!$addressGroup || $addressGroup->getLeader() !== $this->getUser()) {
                 throw new NotFoundHttpException($translator->trans('Nicht gefunden'));
             }
             $title  = $translator->trans('Kontaktgruppe bearbeiten');
@@ -48,7 +48,8 @@ class AddressGroupController extends JitsiAdminController
                 $this->addFlash('success', $translator->trans('Kontaktgruppe erfolgreich angelegt'));
                 return $this->redirectToRoute('dashboard');
             }
-        } catch (\Exception) {
+        } catch (\Throwable $exception) {
+            $this->logger->error('Could not save the address group', ['exception' => $exception]);
             $snack = $translator->trans('Fehler, Bitte kontrollieren Sie ihre Daten.');
             $this->addFlash('danger', $snack);
             return $this->redirectToRoute('dashboard');
@@ -73,7 +74,7 @@ class AddressGroupController extends JitsiAdminController
 
         if ($request->get('id')) {
             $addressGroup = $this->doctrine->getRepository(AddressGroup::class)->findOneBy(['id' => $request->get('id')]);
-            if ($addressGroup->getLeader() !== $this->getUser()) {
+            if (!$addressGroup || $addressGroup->getLeader() !== $this->getUser()) {
                 return new JsonResponse(['error' => $translator->trans('Nicht gefunden')], Response::HTTP_NOT_FOUND);
             }
             $isEdit = true;
@@ -94,7 +95,8 @@ class AddressGroupController extends JitsiAdminController
                 $this->doctrine->getManager()->refresh($this->getUser());
                 return $this->render('addressbook/__addressGroups.html.twig');
             }
-        } catch (\Exception) {
+        } catch (\Throwable $exception) {
+            $this->logger->error('Could not save the address group', ['exception' => $exception]);
             return new JsonResponse(['error' => $translator->trans('Fehler, Bitte kontrollieren Sie ihre Daten.')], Response::HTTP_BAD_REQUEST);
         }
 

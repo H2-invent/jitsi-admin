@@ -55,7 +55,7 @@ class ProfileImageChangeController extends JitsiAdminController
 
             if ($form->isSubmitted() && $form->isValid()) {
                 $user  = $form->getData();
-                $error = $validator->validate($user->getProfilePicture());
+                $error = $user->getProfilePicture() ? $validator->validate($user->getProfilePicture()) : [];
                 if (sizeof($error)) {
                     foreach ($error as $data) {
                         $this->addFlash('danger', $data->getMessage());
@@ -72,7 +72,7 @@ class ProfileImageChangeController extends JitsiAdminController
                     }
                 }
 
-                $user->getProfilePicture()->setUpdatedAt(new \DateTimeImmutable());
+                $user->getProfilePicture()?->setUpdatedAt(new \DateTimeImmutable());
                 $user->setUpdatedAt(new \DateTimeImmutable());
                 $em = $this->doctrine->getManager();
                 $em->persist($user);
@@ -88,8 +88,8 @@ class ProfileImageChangeController extends JitsiAdminController
             $logger->error($exception->getMessage());
             $this->addFlash('danger', $translator->trans('Ungültige Email. Bitte überprüfen Sie ihre Emailadresse.'));
             return $this->redirectToRoute('dashboard');
-        } catch (\Exception $exception) {
-            $logger->error($exception->getMessage());
+        } catch (\Throwable $exception) {
+            $logger->error('Could not save the profile', ['exception' => $exception]);
             $this->addFlash('danger', $translator->trans('Fehler'));
             return $this->redirectToRoute('dashboard');
         }

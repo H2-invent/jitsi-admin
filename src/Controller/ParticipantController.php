@@ -111,11 +111,11 @@ class ParticipantController extends JitsiAdminController
         }
 
         $newParticipant = json_decode($request->getContent(), true);
-        if (isset($newParticipant['participant'])) {
+        if (isset($newParticipant['participant']) && is_array($newParticipant['participant'])) {
             $newParticipant = $newParticipant['participant'];
             $this->logger->debug('Participants found in cont send to add new participants', $newParticipant);
         } else {
-            $this->logger->error('No participant entry in request for adding user', $newParticipant);
+            $this->logger->error('No participant entry in request for adding user', ['room' => $room->getId()]);
             return new JsonResponse(['error' => true]);
         }
 
@@ -126,7 +126,8 @@ class ParticipantController extends JitsiAdminController
                     $validUser->add($tmpUSer);
                 }
                 $validMember[] = $data;
-            } catch (\Exception) {
+            } catch (\Throwable $exception) {
+                $this->logger->error('Could not add the participant', ['room' => $room->getId(), 'exception' => $exception]);
                 $invalidMember[] = $data;
             }
         }
@@ -144,8 +145,8 @@ class ParticipantController extends JitsiAdminController
                     'REQUEST',
                     $validUser->toArray()
                 );
-            } catch (\Exception $e) {
-                $this->logger->error($e->getMessage());
+            } catch (\Throwable $e) {
+                $this->logger->error('Could not send the series email', ['room' => $room->getId(), 'exception' => $e]);
             }
         }
 
@@ -156,6 +157,9 @@ class ParticipantController extends JitsiAdminController
     public function roompastUser(Request $request, ThemeService $themeService): Response
     {
         $room = $this->managerRegistry->getRepository(Rooms::class)->findOneBy(['id' => $request->get('room')]);
+        if (!$room) {
+            throw $this->createNotFoundException('Room not found');
+        }
         if (!UtilsHelper::isAllowedToOrganizeRoom($this->getUser(), $room) && $themeService->getApplicationProperties(
                 'LAF_SHOW_PARTICIPANTS_ON_PARTICIPANTS'
             ) === 0) {
@@ -176,6 +180,9 @@ class ParticipantController extends JitsiAdminController
         if ($user !== $this->getUser() && !UtilsHelper::isAllowedToOrganizeRoom($this->getUser(), $room)) {
             $this->addFlash('danger', 'Keine Berechtigung');
             return $this->redirectToRoute('dashboard');
+        }
+        if (!$user || !$room) {
+            throw $this->createNotFoundException('Room or participant not found');
         }
         $roomAddService->removeUserFromRoom($user, $room);
 
@@ -198,7 +205,7 @@ class ParticipantController extends JitsiAdminController
         }
 
         $user = $this->doctrine->getRepository(User::class)->findOneBy(['id' => $request->get('user')]);
-        if (!in_array($room, $user->getRooms()->toArray())) {
+        if (!$user || !in_array($room, $user->getRooms()->toArray())) {
             if ($isAjax) {
                 return new JsonResponse(['error' => true, 'toast' => true, 'message' => $this->translator->trans('Keine Berechtigung'), 'color' => 'danger']);
             }

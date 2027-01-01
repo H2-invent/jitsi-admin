@@ -28,18 +28,23 @@ class CustomMailerMessageDispatcher
 
     public function __invoke(CustomMailerMessage $customMailerMessage): void
     {
-        $this->logger->debug($customMailerMessage->getDsn());
         $transport = Transport::fromDsn($customMailerMessage->getDsn());
-        $this->logger->debug('We build the new Mailer from the dsn', ['dsn' => $customMailerMessage->getDsn()]);
+        // The dsn contains the SMTP password and must not be logged.
+        $this->logger->debug('We build the new Mailer from the dsn', ['host' => parse_url($customMailerMessage->getDsn(), PHP_URL_HOST)]);
 
         try {
             $transport->send($customMailerMessage->getEmail());
         } catch (\Exception $exception) {
-            $this->logger->error($exception->getMessage());
-            $this->logger->debug('there was an exeption during sending', ['error' => $exception->getMessage()]);
-            $room = $this->entityManager->getRepository(Rooms::class)->find($customMailerMessage->getRoomId());
-            $this->logger->debug('We looking for a room with the id', ['id' => $customMailerMessage->getRoomId()]);
-            $this->sendNotdelivery($room, $customMailerMessage->getAbsender(), $customMailerMessage->getTo(), $exception->getMessage());
+            $roomId = $customMailerMessage->getRoomId();
+            $sender = $customMailerMessage->getAbsender();
+            $this->logger->error('Could not deliver the email', ['room' => $roomId, 'exception' => $exception]);
+            if (!is_string($sender) || $sender === '') {
+                // Nobody to inform: let the messenger retry and keep the message in the failure transport.
+                throw $exception;
+            }
+
+            $room = $roomId !== null ? $this->entityManager->getRepository(Rooms::class)->find($roomId) : null;
+            $this->sendNotdelivery($room, $sender, (string)$customMailerMessage->getTo(), $exception->getMessage());
         }
     }
 
@@ -55,10 +60,10 @@ class CustomMailerMessageDispatcher
             ->from(new Address($sender, $senderName))
             ->to($to)
             ->html(
-                '<h2>You tried to send an email with an invalid email address.:' . $wrongEmail . '</h2>'
-                . '<p>Reason:' . $error . '</p>'
+                '<h2>You tried to send an email with an invalid email address.:' . htmlspecialchars($wrongEmail) . '</h2>'
+                . '<p>Reason:' . htmlspecialchars($error) . '</p>'
                 . '<p>Please doublecheck the email address and try to resend the message again.</p>'
-                . ($room ? sprintf('<br><p>%s: %s</p>', 'Room name', $room->getName()) : '')
+                . ($room ? sprintf('<br><p>%s: %s</p>', 'Room name', htmlspecialchars((string)$room->getName())) : '')
             );
         $this->logger->info('we send an email to', ['to' => $to]);
         $this->mailer->send($message);

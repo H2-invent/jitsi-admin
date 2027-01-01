@@ -40,12 +40,9 @@ class ServerUserManagment
             }
         }
 
-        try {
-            $domainArr = explode('@', $user->getEmail());
-            if (count($domainArr) > 1) {
-                $searchTerms[] = explode('@', $user->getEmail())[1];
-            }
-        } catch (\Exception $exception) {
+        $domainArr = explode('@', (string)$user->getEmail());
+        if (count($domainArr) > 1) {
+            $searchTerms[] = $domainArr[1];
         }
 
         if (!empty($searchTerms)) {

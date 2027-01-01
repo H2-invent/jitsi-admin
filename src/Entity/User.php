@@ -36,7 +36,7 @@ class User extends BaseUser
     #[ORM\Column(type: Types::STRING, length: 255)]
     private ?string $email = null;
 
-    #[ORM\Column(type: Types::STRING, length: 36, nullable: true)]
+    #[ORM\Column(type: Types::STRING, length: 255, nullable: true)]
     private ?string $keycloakId = null;
 
     #[ORM\Column(type: 'datetime_immutable', nullable: true)]

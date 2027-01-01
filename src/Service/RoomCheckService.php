@@ -43,7 +43,7 @@ class RoomCheckService
     {
         if ($room->getPersistantRoom()) {
             $counter = 0;
-            $slug    = UtilsHelper::slugify($room->getName());
+            $slug    = UtilsHelper::slugify((string)$room->getName());
             $tmp     = $slug . '-' . random_int(10, 1000);
 
             if (!$room->getSlug()) {
